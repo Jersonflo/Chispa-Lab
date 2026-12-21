@@ -21,12 +21,18 @@
       <button id="btn-run" class="btn btn-run">▶ Ejecutar</button>
       <button id="btn-stop" class="btn btn-stop" disabled>■ Detener</button>
       <button id="btn-repair" class="btn" title="Cambia los componentes quemados por unos nuevos">♻ Reemplazar dañados</button>
+      <button id="btn-sound" class="btn btn-ghost" title="Silenciar" aria-label="Sonido">🔊</button>
       <button id="btn-help" class="btn btn-ghost">? Cómo se usa</button>
     </div>
   </header>
 
   <main class="layout">
     <aside class="sidebar">
+      <div class="side-tabs">
+        <button class="side-tab active" data-side="learn">📘 Aprender</button>
+        <button class="side-tab" data-side="parts">🧩 Piezas</button>
+      </div>
+      <div id="side-parts" hidden>
       <section>
         <h2>Componentes</h2>
         <div id="palette" class="palette"></div>
@@ -41,13 +47,23 @@
         <h2>Seleccionado</h2>
         <div id="props"></div>
       </section>
+      </div>
+      <div id="side-learn">
       <section>
-        <h2>Ejemplos</h2>
+        <h2>Lecciones del kit</h2>
+        <p class="hint">Paso a paso. El simulador revisa tus conexiones y te dice qué falta.</p>
+        <div id="lessons" class="examples"></div>
+      </section>
+      <section>
+        <h2>Ejemplos ya armados</h2>
         <div id="examples" class="examples"></div>
       </section>
+      </div>
     </aside>
 
-    <section class="stage">
+    <section class="stage-col">
+    <div id="guide" class="guide" hidden></div>
+    <div class="stage">
       <div id="status" class="status off">Placa apagada</div>
       <svg id="workspace" viewBox="8 24 1114 466" preserveAspectRatio="xMidYMid meet" aria-label="Mesa de trabajo"></svg>
       <div id="tooltip" class="tooltip" hidden></div>
@@ -57,6 +73,8 @@
         <button id="zoom-fit" class="btn btn-small" title="Ver todo">⤢ Ver todo</button>
       </div>
       <p class="stage-hint">Rueda del mouse: zoom · arrastra el fondo para moverte</p>
+    </div>
+    <div id="controls" class="controls" hidden></div>
     </section>
 
     <section class="right">
@@ -84,7 +102,8 @@
     <div class="modal-card" role="dialog" aria-labelledby="help-title">
       <h2 id="help-title">⚡ ¿Cómo se usa Chispa Lab?</h2>
       <ol class="steps">
-        <li><strong>Agrega componentes</strong> desde la izquierda y arrástralos a la protoboard. Se encajan solos en los hoyos.</li>
+        <li><strong>¿Primera vez?</strong> Abre la Lección 1 en <strong>📘 Aprender</strong>: te guía paso a paso y revisa tus conexiones.</li>
+        <li><strong>Agrega componentes</strong> desde <strong>🧩 Piezas</strong> y arrástralos a la protoboard. Se encajan solos en los hoyos.</li>
         <li><strong>Conecta con cables:</strong> clic en un pin de la placa o en un hoyo, y luego clic en el otro punto.</li>
         <li><strong>Pasa el mouse</strong> por un hoyo: se iluminan los que están conectados entre sí.</li>
         <li><strong>Escribe el código</strong> a la derecha y presiona <strong>▶ Ejecutar</strong>.</li>
@@ -105,9 +124,18 @@
   <script src="js/components/led.js"></script>
   <script src="js/components/resistor.js"></script>
   <script src="js/components/button.js"></script>
+  <script src="js/components/potentiometer.js"></script>
+  <script src="js/components/buzzer.js"></script>
+  <script src="js/components/photoresistor.js"></script>
+  <script src="js/components/lm35.js"></script>
+  <script src="js/components/servo.js"></script>
+  <script src="js/components/sevenseg.js"></script>
   <script src="js/examples.js"></script>
+  <script src="js/lessons.js"></script>
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/workspace.js"></script>
+  <script src="js/ui/sound.js"></script>
+  <script src="js/ui/guide.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

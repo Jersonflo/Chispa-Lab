@@ -6,7 +6,7 @@ Revisión de diciembre 2026 de los simuladores de Arduino más usados, para deci
 
 | Simulador | Lo bueno | Lo que le falta para nuestro público |
 |---|---|---|
-| **Tinkercad Circuits** (Autodesk) | Gratis, fácil, muy usado en colegios. Avisa cuando un LED pasa de 20 mA. | Solo en línea, sin versión offline. Pide cuenta (menores de 13 años necesitan permiso de los padres). Soporta pocas librerías. Señala el problema con una estrella, pero no enseña qué hacer. Parece que dejó de recibir mejoras. |
+| **Tinkercad Circuits** (Autodesk) | Gratis, fácil, muy usado en colegios. Avisa cuando un LED pasa de 20 mA. | Solo en línea, sin versión offline. Pide cuenta (menores de 13 años necesitan permiso de los padres). Soporta pocas librerías. Señala el problema con una estrella, pero no enseña qué hacer. |
 | **Wokwi** | Muchas placas (ESP32, Pico) y librerías. Muy rápido. | No simula daños: un LED sin resistencia no se quema. Su propia documentación dice que nada se puede dañar. Los proyectos privados son de pago. Pensado para quien ya programa. |
 | **SimulIDE** | Gratis y funciona sin internet. | Hay que instalarlo. Para cargar el programa se compila aparte en el IDE de Arduino. Interfaz técnica. |
 | **Proteus** | Profesional y muy preciso. | De pago y complejo. Para ingenieros. |
@@ -15,11 +15,11 @@ Revisión de diciembre 2026 de los simuladores de Arduino más usados, para deci
 ## Los vacíos que encontramos
 
 1. **Nadie enseña con el error.** Tinkercad avisa que hay demasiada corriente, y Wokwi ni siquiera eso. Ninguno explica en palabras simples por qué pasó y qué hacer.
-2. **Ninguno está pensado para quien empieza de cero en español.** Las interfaces, los mensajes de error y los tutoriales están en inglés o traducidos a medias.
+2. **Ninguno está pensado para quien empieza de cero en español.** Algunos tienen el menú en español, pero los mensajes de error del código salen en inglés y en lenguaje técnico.
 3. **Ninguno sigue un kit real paso a paso.** El estudiante tiene una caja con piezas y un PDF, y el simulador no se parece a eso.
 4. **Se necesita cuenta e internet.** En un semillero, un colegio rural o un taller eso es una barrera.
 5. **Ninguno conecta con un negocio.** No hay proyectos como "alarma para mi tienda", "riego para mi cultivo" o "contador de clientes".
-6. **No se puede ver la electricidad.** Los números de corriente existen, pero no se ve cómo fluye.
+6. **Casi no se ve la electricidad.** Falstad y EveryCircuit animan la corriente, pero sobre diagramas técnicos y sin placa Arduino. Tinkercad y Wokwi no la muestran.
 
 ## Valor agregado de Chispa Lab
 
@@ -34,9 +34,9 @@ Lo que proponemos para la Fase 2, en orden:
 
 | # | Idea | Por qué es diferente |
 |---|---|---|
-| 1 | **Lecciones guiadas del kit SainSmart.** Las 24 prácticas del kit, con pasos y un revisor que dice "falta el cable de GND" antes de ejecutar. | Ningún simulador sigue el kit que el estudiante tiene en la mano. |
-| 2 | **Más componentes del kit:** potenciómetro, zumbador (con sonido), fotorresistencia, sensor de temperatura, servo, display de 7 segmentos y pulsador de 4 patas. | Cubre las prácticas reales del kit. |
-| 3 | **"Ver la corriente":** puntitos animados que muestran por dónde va la electricidad, y más rápidos cuanta más corriente hay. | Hace visible lo invisible; Tinkercad y Wokwi no lo tienen. |
+| 1 🟡 | **Lecciones guiadas del kit SainSmart** (listas 9). Las prácticas del kit, con pasos y un revisor que dice "falta el cable de GND" antes de ejecutar. | Ningún simulador sigue el kit que el estudiante tiene en la mano. |
+| 2 ✅ | **Más componentes del kit:** potenciómetro, zumbador (con sonido), fotorresistencia, sensor de temperatura, servo, display de 7 segmentos y pulsador de 4 patas. | Cubre las prácticas reales del kit. |
+| 3 | **"Ver la corriente":** puntitos animados que muestran por dónde va la electricidad, y más rápidos cuanta más corriente hay. | Falstad y EveryCircuit lo hacen en diagramas; aquí se vería sobre la protoboard y la placa reales. |
 | 4 | **Proyectos para emprendedores:** alarma de puerta, semáforo, riego automático, contador de clientes, termómetro de nevera. Cada uno con una lista de compras y su costo aproximado. | Une lo que se aprende con un problema real del negocio. |
 | 5 | **Pasar del simulador a la mesa real:** una guía para armarlo de verdad, con la lista de piezas y una revisión antes de conectar la placa al computador. | El objetivo final es no quemar nada en la vida real. |
 | 6 | **Guardar y compartir un circuito** como archivo o enlace, sin cuenta. | Permite que el profesor revise el trabajo de cada estudiante. |

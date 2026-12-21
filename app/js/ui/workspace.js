@@ -19,6 +19,8 @@
       <linearGradient id="cyl-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
       <linearGradient id="btn-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#1d2025"/></linearGradient>
       <radialGradient id="btn-cap" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ff7a63"/><stop offset=".6" stop-color="#e0402d"/><stop offset="1" stop-color="#a3261a"/></radialGradient>
+      <linearGradient id="pot-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fd0"/><stop offset="1" stop-color="#22528f"/></linearGradient>
+      <linearGradient id="servo-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82d6"/><stop offset="1" stop-color="#235ea6"/></linearGradient>
       <linearGradient id="board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a8494"/><stop offset="1" stop-color="#0f6170"/></linearGradient>
       <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset=".5" stop-color="#aeb5bd"/><stop offset="1" stop-color="#d0d5da"/></linearGradient>
       <linearGradient id="jack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#141518"/></linearGradient>

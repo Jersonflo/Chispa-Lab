@@ -12,9 +12,16 @@ Proyecto del semillero de electrónica.
 
 Abre `app/index.html` con doble clic en Chrome, Edge o Firefox. No necesita instalación ni internet.
 
-## Estado: prototipo de la Fase 1
+## Estado: Fase 2 en curso
 
-- Placa UNO, protoboard de 30 columnas, cables de colores, LED (6 colores a elegir), resistencia (escribes su valor; muestra sus bandas de colores) y pulsador.
+- **9 lecciones guiadas** basadas en el kit: LED, semáforo, botón, perilla, zumbador, lámpara automática, alarma de temperatura, servo y contador con display. Un revisor mira las conexiones y dice qué falta.
+- **Piezas nuevas:** pulsador de 4 patas, potenciómetro, zumbador (con sonido), sensor de luz, sensor de temperatura LM35, servomotor y display de 7 segmentos.
+- **Controles en vivo:** mientras corre el programa se puede girar la perilla y cambiar la luz o la temperatura.
+- `tone`, `noTone` y la librería `Servo`. Varios códigos originales del kit corren sin cambios.
+
+### Base (Fase 1)
+
+- Placa UNO, protoboard de 30 columnas, cables de colores, LED (6 colores a elegir), resistencia (escribes su valor; muestra sus bandas de colores).
 - Código en lenguaje Arduino: `pinMode`, `digitalWrite`, `digitalRead`, `analogWrite` (PWM), `analogRead`, `delay`, `millis`, `Serial`, `map`, funciones propias, arreglos y ciclos.
 - Avisos de daño explicados en español: LED quemado, pin de la placa dañado, resistencia recalentada, cortocircuito 5V–GND, LED al revés, pin "flotando".
 - Errores de código de principiante con número de línea: falta de `;`, llaves sin cerrar, mayúsculas mal escritas, variables no declaradas.
@@ -36,10 +43,11 @@ app/
   js/components/*.js         una ficha por componente
   js/ui/                     mesa de trabajo, editor y avisos
   js/examples.js             ejemplos listos
+  js/lessons.js              lecciones guiadas y revisor de conexiones
 tests/run-tests.js           pruebas automáticas
 ```
 
-**Agregar un componente nuevo:** crear un archivo en `app/js/components/` con su dibujo, sus pines, su comportamiento eléctrico (`stamp`) y sus límites de daño (`evaluate`), y agregarlo en `index.html`. Los existentes sirven de modelo.
+**Agregar un componente nuevo:** crear un archivo en `app/js/components/` con su dibujo, sus pines, su comportamiento eléctrico (`stamp`) y sus límites de daño (`evaluate`), y agregarlo en `index.html` y en la lista `PALETTE` de `main.js`. Los existentes sirven de modelo.
 
 **Pruebas:** `node tests/run-tests.js`
 

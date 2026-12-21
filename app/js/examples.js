@@ -77,9 +77,9 @@ void loop() {
       description: 'Al presionar el botón, el pin 2 lee 5 V y el programa enciende el LED. La resistencia de 10 kΩ evita que el pin quede "flotando".',
       build() {
         const { comps, ws } = ledCircuit('D13', true);
-        comps.push(part('btn1', 'button', hole('e', 20), {}, 90));
+        comps.push(part('btn1', 'button', hole('e', 20)));
         comps.push(part('r2', 'resistor', hole('d', 20), { ohms: 10000 }));
-        ws.push(['uno:D2', 'bb:a20', '#2f80ed'], ['bb:a24', 'bb:tn24', '#222'], ['bb:j20', 'bb:bp20', '#d63a2f'], ['uno:5V', 'bb:bp1', '#d63a2f']);
+        ws.push(['uno:D2', 'bb:a20', '#2f80ed'], ['bb:a24', 'bb:tn24', '#222'], ['bb:j22', 'bb:bp22', '#d63a2f'], ['uno:5V', 'bb:bp1', '#d63a2f']);
         const code = `// El LED se enciende mientras presionas el botón
 const int boton = 2;
 const int led = 13;
@@ -132,4 +132,5 @@ void loop() {
   ];
 
   C.hole = hole;
+  C.build = { base, part, wires, hole };
 })();

@@ -17,9 +17,11 @@
     saveTimer = setTimeout(() => {
       try {
         const data = {
-          components: C.state.components.map(({ _pressed, ...c }) => c),
+          // Lo que empieza con "_" es momentáneo (botón presionado, ángulo del servo) y no se guarda
+          components: C.state.components.map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k[0] !== '_'))),
           wires: C.state.wires,
           code: C.state.code,
+          lesson: C.guide.lesson ? C.guide.lesson.id : null,
         };
         localStorage.setItem(STORE, JSON.stringify(data));
       } catch (e) { /* almacenamiento no disponible */ }
@@ -51,6 +53,7 @@
       const data = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (data && data.components && data.components.some((c) => c.type === 'uno') && data.components.some((c) => c.type === 'breadboard')) {
         setState(data);
+        C.guide.set(C.lessons.find((l) => l.id === data.lesson) || null);
         return;
       }
     } catch (e) { /* datos dañados: se carga el ejemplo */ }
@@ -59,9 +62,15 @@
 
   /* ---------- Paleta de componentes ---------- */
   const PALETTE = [
-    { label: 'LED', note: 'Luz. Eliges el color al seleccionarlo.', type: 'led', props: { color: 'red' } },
-    { label: 'Resistencia', note: 'Limita la corriente. Escribes su valor.', type: 'resistor', props: { ohms: 220 } },
-    { label: 'Pulsador', note: 'Botón: une sus patas al presionarlo.', type: 'button', props: {} },
+    { label: 'LED', note: 'Luz. Eliges el color al seleccionarlo.', type: 'led' },
+    { label: 'Resistencia', note: 'Limita la corriente. Escribes su valor.', type: 'resistor' },
+    { label: 'Pulsador', note: 'Botón: une sus dos lados al presionarlo.', type: 'button' },
+    { label: 'Potenciómetro', note: 'Perilla para dar un valor entre 0 y 5V.', type: 'potentiometer' },
+    { label: 'Zumbador', note: 'Hace sonidos.', type: 'buzzer' },
+    { label: 'Sensor de luz', note: 'Mide si hay luz u oscuridad.', type: 'photoresistor' },
+    { label: 'Temperatura', note: 'Sensor LM35: mide los grados.', type: 'lm35' },
+    { label: 'Servomotor', note: 'Motor que gira de 0 a 180 grados.', type: 'servo' },
+    { label: 'Display', note: 'Muestra un número del 0 al 9.', type: 'sevenseg' },
   ];
 
   function miniSvg(type, props) {
@@ -77,8 +86,8 @@
     for (const item of PALETTE) {
       const btn = document.createElement('button');
       btn.className = 'palette-item';
-      btn.title = 'Agregar ' + item.label;
-      btn.innerHTML = miniSvg(item.type, item.props) + `<span><strong>${C.esc(item.label)}</strong><small>${C.esc(item.note)}</small></span>`;
+      btn.title = `Agregar ${item.label}. ${item.note}`;
+      btn.innerHTML = miniSvg(item.type, { ...C.defs[item.type].defaultProps }) + `<strong>${C.esc(item.label)}</strong>`;
       btn.addEventListener('click', () => addComponent(item));
       box.appendChild(btn);
     }
@@ -88,14 +97,24 @@
     const def = C.defs[item.type];
     let n = 1;
     while (C.state.components.some((c) => c.id === item.type + n)) n++;
-    const others = C.state.components.filter((c) => !C.defs[c.type].fixed);
-    let x = 520, y = 70;
-    while (others.some((c) => Math.abs(c.x - x) < 60 && Math.abs(c.y - y) < 40) && x < 1040) x += 90;
-    if (x >= 1040) { x = 520; y = 40; }
-    const comp = { id: item.type + n, type: item.type, x, y, rot: 0, props: { ...(def.defaultProps || {}), ...item.props } };
+    // Busca un espacio libre encima de la protoboard
+    const b = def.bounds;
+    const others = C.state.components.filter((c) => !C.defs[c.type].fixed).map((c) => {
+      const o = C.defs[c.type].bounds;
+      const p = C.geom.rotate(o.x, o.y, c.rot), q = C.geom.rotate(o.x + o.w, o.y + o.h, c.rot);
+      return { x0: c.x + Math.min(p.x, q.x), x1: c.x + Math.max(p.x, q.x), y0: c.y + Math.min(p.y, q.y), y1: c.y + Math.max(p.y, q.y) };
+    });
+    const free = (px, py) => !others.some((o) => px + b.x < o.x1 + 6 && px + b.x + b.w > o.x0 - 6 && py + b.y < o.y1 + 4 && py + b.y + b.h > o.y0 - 4);
+    let x = 0, y = 0, found = false;
+    for (let row = 0; row < 12 && !found; row++) {
+      y = Math.round((98 - b.y - b.h) / 10) * 10 - row * 50;
+      for (x = Math.ceil((480 - b.x) / 10) * 10; x + b.x + b.w < 1110 && !found; x += 20) if (free(x, y)) { found = true; break; }
+    }
+    const comp = { id: item.type + n, type: item.type, x, y, rot: 0, props: { ...(def.defaultProps || {}) } };
     C.state.components.push(comp);
     changed();
     C.workspace.renderAll();
+    if (y + b.y < C.workspace.view.y) C.workspace.fit();
     C.workspace.select({ kind: 'comp', id: comp.id });
     C.workspace.flash(comp.id);
   }
@@ -140,10 +159,11 @@
     const comp = C.state.components.find((c) => c.id === sel.id);
     if (!comp) { sec.hidden = true; return; }
     const def = C.defs[comp.type];
-    box.innerHTML = `<p class="prop-title">${C.esc(def.name)}</p>`;
+    box.innerHTML = `<p class="prop-title">${C.esc(def.name)}</p>` + (def.help ? `<p class="prop-help">${C.esc(def.help)}</p>` : '');
     for (const ed of def.editable || []) {
       if (ed.kind === 'color') box.appendChild(colorEditor(comp, ed));
       else if (ed.kind === 'ohms') box.appendChild(ohmsEditor(comp, ed));
+      else if (ed.kind === 'choice') box.appendChild(choiceEditor(comp, ed));
     }
     box.appendChild(actionRow([['↻ Girar (R)', () => rotate(comp.id)], ['🗑 Borrar (Supr)', () => deleteSel(sel)]]));
   }
@@ -153,6 +173,20 @@
     changed();
     C.workspace.renderAll();
     C.workspace.select({ kind: 'comp', id: comp.id });
+  }
+
+  function choiceEditor(comp, ed) {
+    const wrap = document.createElement('div');
+    wrap.className = 'prop-block';
+    wrap.innerHTML = `<span>${C.esc(ed.label)}</span><div class="chips"></div><p class="prop-note">${C.esc(ed.note || '')}</p>`;
+    for (const o of ed.options) {
+      const b = document.createElement('button');
+      b.className = 'chip' + (comp.props[ed.key] === o.value ? ' active' : '');
+      b.textContent = o.label;
+      b.addEventListener('click', () => applyProp(comp, ed.key, o.value));
+      wrap.querySelector('.chips').appendChild(b);
+    }
+    return wrap;
   }
 
   function colorEditor(comp, ed) {
@@ -256,18 +290,43 @@
       b.className = 'example';
       b.innerHTML = `<span class="ex-level">${C.esc(ex.level)}</span><strong>${C.esc(ex.title)}</strong><small>${C.esc(ex.description)}</small>`;
       b.addEventListener('click', () => {
-        if (userEdited && !confirm('Se reemplazará el circuito y el código actuales. ¿Continuar?')) return;
+        if (!confirmReplace()) return;
         stop();
+        C.guide.set(null);
         if (ex.id === 'empty') {
           const base = C.examples[0].build();
           setState({ components: base.components.filter((c) => C.defs[c.type].fixed), wires: [], code: 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n' });
         } else setState(ex.build());
+        C.workspace.fit();
         userEdited = false;
         C.events.clear();
         C.events.emit({ level: 'info', title: 'Ejemplo: ' + ex.title, text: ex.description, tip: 'Presiona ▶ Ejecutar para probarlo.' });
       });
       box.appendChild(b);
     }
+  }
+
+  const confirmReplace = () => !userEdited || confirm('Se reemplazará el circuito y el código actuales. ¿Continuar?');
+
+  /* ---------- Lecciones ---------- */
+  function loadLesson(data, lesson) {
+    if (!confirmReplace()) return false;
+    stop();
+    C.events.reset();
+    C.events.clear();
+    C.serial.clear();
+    setState(data);
+    C.guide.set(lesson);
+    C.workspace.fit();
+    userEdited = false;
+    save();
+    return true;
+  }
+
+  function showSide(name) {
+    document.querySelectorAll('.side-tab').forEach((t) => t.classList.toggle('active', t.dataset.side === name));
+    $('#side-learn').hidden = name !== 'learn';
+    $('#side-parts').hidden = name !== 'parts';
   }
 
   /* ---------- Ejecución ---------- */
@@ -286,6 +345,8 @@
     C.events.clear();
     C.serial.clear();
     C.editor.clearErrors();
+    C.sound.unlock();
+    C.guide.beforeRun();
     C.board.reset();
     C.board.powered = true;
     C.state.code = C.editor.get();
@@ -404,10 +465,24 @@
   }
 
   /* ---------- Ciclo de dibujo ---------- */
-  function frame() {
-    if (C.sim.dirty) {
-      C.sim.solveNow();
+  let lastFrame = 0, lastSolved = -1;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0);
+    lastFrame = now;
+    C.controls.render(() => { C.sim.markDirty(); save(); });
+    let moved = false;
+    for (const comp of C.state.components) {
+      const def = C.defs[comp.type];
+      if (def.animate && def.animate(comp, C.sim.live[comp.id], dt)) moved = true;
+    }
+    if (C.sim.dirty) C.sim.solveNow();
+    // El programa también calcula el circuito al leer un pin: por eso se compara el contador.
+    if (moved && C.sim.solved === lastSolved) C.workspace.renderLive();
+    if (C.sim.solved !== lastSolved) {
+      lastSolved = C.sim.solved;
       C.workspace.renderLive();
+      C.sound.update();
+      C.guide.update();
       if (tipTarget) $('#tooltip').innerHTML = tipHtml(tipTarget);
     }
     requestAnimationFrame(frame);
@@ -438,7 +513,16 @@
     buildPalette();
     refreshWireSwatches();
     buildExamples();
+    C.guide.init({ load: loadLesson, showParts: () => showSide('parts') });
     restore();
+    userEdited = false;
+    showSide(C.guide.lesson ? 'parts' : 'learn');
+    document.querySelectorAll('.side-tab').forEach((t) => t.addEventListener('click', () => showSide(t.dataset.side)));
+    $('#btn-sound').addEventListener('click', (e) => {
+      C.sound.setMuted(!C.sound.muted);
+      e.currentTarget.textContent = C.sound.muted ? '🔇' : '🔊';
+      e.currentTarget.title = C.sound.muted ? 'Activar el sonido' : 'Silenciar';
+    });
 
     $('#btn-run').addEventListener('click', run);
     $('#btn-stop').addEventListener('click', () => stop());

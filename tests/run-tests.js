@@ -6,7 +6,8 @@ global.window = global;
 const app = (f) => require(path.join(__dirname, '..', 'app', 'js', f));
 ['core/registry.js', 'sim/solver.js', 'sim/board.js', 'sim/circuit.js', 'sim/interpreter.js',
   'components/arduino-uno.js', 'components/breadboard.js', 'components/led.js', 'components/resistor.js',
-  'components/button.js', 'examples.js'].forEach(app);
+  'components/button.js', 'components/potentiometer.js', 'components/buzzer.js', 'components/photoresistor.js',
+  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js'].forEach(app);
 const C = global.Chispa;
 
 let failed = 0, passed = 0;
@@ -161,6 +162,126 @@ void loop() { delay(1000); }
     I.runtime.stop();
     assert(err && /contador/.test(err.msg) && /declaraste/.test(err.msg), JSON.stringify(err));
   });
+
+  console.log('Piezas nuevas');
+  const setup = (components, wires) => {
+    C.state = { components, wires, code: '', version: Math.random() };
+    C.board.reset(); C.sim.live = {}; events.length = 0;
+  };
+  const solution = (id) => { const d = C.lessonSolution(C.lessons.find((l) => l.id === id)); setup(d.components, d.wires); return d; };
+  const byType = (t) => C.state.components.find((c) => c.type === t);
+  await test('Potenciómetro: el centro va de 0 a 5 V', () => {
+    solution('l-pot');
+    power([]);
+    near(C.sim.readPin(14).voltage, 2.5, 0.05, 'a la mitad');
+    byType('potentiometer').props.pos = 100; C.sim.markDirty();
+    near(C.sim.readPin(14).voltage, 5, 0.05, 'al máximo');
+    byType('potentiometer').props.pos = 0; C.sim.markDirty();
+    near(C.sim.readPin(14).voltage, 0, 0.05, 'al mínimo');
+  });
+  await test('Potenciómetro con el centro a GND se quema al girarlo al máximo', () => {
+    solution('l-pot');
+    C.state.wires.push({ id: 'x', from: 'bb:i16', to: 'bb:bn20' });
+    byType('potentiometer').props.pos = 100;
+    power([]);
+    assert(byType('potentiometer').damage, 'debería quemarse');
+  });
+  await test('Sensor de luz: más luz da más voltaje', () => {
+    solution('l-light');
+    byType('photoresistor').props.light = 90; power([]);
+    const bright = C.sim.readPin(14).voltage;
+    byType('photoresistor').props.light = 10; C.sim.markDirty();
+    assert(bright > 4 && C.sim.readPin(14).voltage < 1, 'voltajes ' + bright);
+  });
+  await test('LM35: 25 °C son 0.25 V; al revés se quema', () => {
+    solution('l-temp');
+    power([]);
+    near(C.sim.readPin(14).voltage, 0.25, 0.01, 'señal');
+    solution('l-temp');
+    for (const w of C.state.wires) { if (w.to === 'bb:bp15') w.to = 'bb:bn15'; else if (w.to === 'bb:bn17') w.to = 'bb:bp17'; }
+    power([]);
+    assert(byType('lm35').damage, 'debería quemarse');
+  });
+  await test('Display: con resistencias funciona, sin ellas se quema', () => {
+    solution('l-seg');
+    power([[2, 'OUTPUT', 1], [3, 'OUTPUT', 1]]);
+    assert(Object.keys(C.sim.live.sevenseg1.br).sort().join('') === 'ab', JSON.stringify(C.sim.live.sevenseg1));
+    C.state.wires.push({ id: 'x', from: 'uno:D2', to: 'bb:b13' });
+    C.state.version = Math.random();
+    power([[2, 'OUTPUT', 1]]);
+    assert(byType('sevenseg').damage.segs.a, 'debería quemarse el segmento a');
+  });
+
+  console.log('Lecciones');
+  const runCode = async (code, ms) => {
+    let err = null;
+    C.board.powered = true;
+    const res = await I.runtime.start(code, { onError: (e) => { err = e; } });
+    assert(res.ok, JSON.stringify(res.errors));
+    const seen = [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      await new Promise((r) => setTimeout(r, 10));
+      C.sim.solveNow();
+      seen.push(JSON.parse(JSON.stringify(C.sim.live)));
+    }
+    I.runtime.stop();
+    assert(!err, JSON.stringify(err));
+    return seen;
+  };
+  for (const l of C.lessons) {
+    await test(`"${l.title}": la solución pasa y nada se daña`, async () => {
+      const start = C.lessonStart(l);
+      setup(start.components, start.wires);
+      assert(C.lessonStatus(l, {}).current === 0, 'la mesa vacía no debería pasar el paso 1');
+      solution(l.id);
+      const st = C.lessonStatus(l, {});
+      l.steps.forEach((s, i) => assert(s.run || !st.steps[i], `paso ${i + 1}: ${st.steps[i]}`));
+      await runCode(l.code, 300);
+      assert(!C.state.components.some((c) => c.damage && c.damage.burned), 'algo se quemó');
+      assert(!events.some((e) => e.level !== 'info'), JSON.stringify(events));
+    });
+    await test(`"${l.title}": quitar cualquier cable o pieza se detecta`, () => {
+      const total = solution(l.id);
+      for (const w of total.wires) {
+        solution(l.id);
+        C.state.wires = C.state.wires.filter((x) => x.id !== w.id); C.state.version = Math.random();
+        assert(C.lessonStatus(l, {}).wiringHint, `no notó que falta ${w.from} → ${w.to}`);
+      }
+      for (const c of total.components.filter((x) => !C.defs[x.type].fixed)) {
+        solution(l.id);
+        C.state.components = C.state.components.filter((x) => x.id !== c.id); C.state.version = Math.random();
+        assert(C.lessonStatus(l, {}).wiringHint, `no notó que falta ${c.id}`);
+      }
+    });
+  }
+  await test('Zumbador suena con la frecuencia de tone()', async () => {
+    solution('l-buzzer');
+    const seen = await runCode('void setup() { tone(8, 440); }\nvoid loop() { delay(10); }\n', 60);
+    assert(seen.some((s) => s.buzzer1.sound && s.buzzer1.sound.freq === 440), 'no sonó');
+  });
+  await test('Servo recibe el ángulo; sin #include avisa', async () => {
+    solution('l-servo');
+    byType('potentiometer').props.pos = 100;
+    const seen = await runCode(C.lessons.find((l) => l.id === 'l-servo').code, 60);
+    assert(seen.pop().servo1.target >= 179, 'debería ir a 180');
+    const r = I.runtime.compile('Servo m;\nvoid setup() {}\nvoid loop() {}\n');
+    assert(r.errors && /#include <Servo.h>/.test(r.errors[0].msg) && r.errors[0].line === 1, JSON.stringify(r.errors));
+  });
+
+  console.log('Códigos originales del kit');
+  const fs = require('fs');
+  const KIT = path.join(__dirname, '..', 'kit arduino unal');
+  const T = 'UNO Starter Kits Tutorials/';
+  for (const f of [T + 'Chapter 7 Buzzer/siren/siren.ino', T + 'Chapter 10 Potentiometer/potentiometer/potentiometer.ino',
+    T + 'Chapter 11 Photoresistor/photoResistorAlarm/photoResistorAlarm.ino', T + 'Chapter 12 LM35 Temp Sensor/lm35TempDisplay/lm35TempDisplay.ino',
+    T + 'Chapter 13 7-Segment Display/sevenSegCount/sevenSegCount.ino', T + 'Chapter 21 Servo motor/examples/Knob/Knob.ino',
+    T + 'Chapter 21 Servo motor/examples/Sweep/Sweep.ino', 'pracitse/code3  Traffic light/code3/code3.pde', 'pracitse/code4 Button/code4/code4.pde']) {
+    await test(path.basename(f), async () => {
+      load('blink');
+      await runCode(fs.readFileSync(path.join(KIT, f), 'latin1'), 80);
+    });
+  }
 
   console.log(`\n${passed} pasaron, ${failed} fallaron`);
   process.exit(failed ? 1 : 0);

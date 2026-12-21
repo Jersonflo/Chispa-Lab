@@ -159,6 +159,10 @@
     const funcs = [];
     const intVars = new Set();
 
+    // Objetos de la librería Servo: Servo motor;
+    s = s.replace(/\bServo\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*;/g, (mm, list) =>
+      `let ${list.split(',').map((x) => `${x.trim()} = new Servo()`).join(', ')};`);
+
     s = s.replace(/^[ \t]*#include[^\n]*/gm, (m) => { includes.push(m.trim()); return ''; });
     s = s.replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^\n]+)/gm, 'const $1 = $2;');
 
@@ -286,7 +290,7 @@
   const API_NAMES = [
     'pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'delay', 'delayMicroseconds',
     'millis', 'micros', 'Serial', 'map', 'constrain', 'min', 'max', 'abs', 'pow', 'sqrt', 'sq', 'random', 'randomSeed',
-    'tone', 'noTone', 'String', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'LED_BUILTIN',
+    'tone', 'noTone', 'Servo', 'String', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'LED_BUILTIN',
     'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'DEC', 'HEX', 'BIN', 'OCT', 'PI', '__tick', '__int',
   ];
   const PRELUDE = `'use strict';const {${API_NAMES.join(',')}} = __api;`;
@@ -334,6 +338,17 @@
       return pin;
     };
     const changed = () => C.sim.markDirty();
+    // Señales rápidas de un pin: {tone: Hz}, {servo: grados} o null para quitarlas.
+    const setSignal = (pin, sig) => {
+      const p = b.pins[pin];
+      clearTimeout(rt.toneTimers.get(pin));
+      rt.toneTimers.delete(pin);
+      p.tone = sig && sig.tone != null ? sig.tone : null;
+      p.servo = sig && sig.servo != null ? sig.servo : null;
+      p.pwm = null;
+      if (sig) { p.mode = 'OUTPUT'; p.value = 1; p.pwm = sig.tone != null ? 128 : 19; }
+      changed();
+    };
     const fmtNum = (v, base) => {
       if (typeof v === 'boolean') return v ? '1' : '0';
       if (typeof v !== 'number') return String(v);
@@ -360,7 +375,7 @@
         if (!['INPUT', 'OUTPUT', 'INPUT_PULLUP'].includes(mode)) throw new ChispaError(`pinMode(${pin}, ...): el modo debe ser INPUT, OUTPUT o INPUT_PULLUP.`);
         if ((pin === 0 || pin === 1) && rt.serialBegun) rt.warn('pin01', `Usas el pin ${pin} y también Serial`, 'Los pines 0 y 1 los usa el USB para hablar con el computador. Usa otros pines (2 a 13).');
         b.pins[pin].mode = mode;
-        b.pins[pin].pwm = null;
+        setSignal(pin, null);
         if (mode === 'INPUT_PULLUP') b.pins[pin].value = 1;
         else if (mode === 'OUTPUT') b.pins[pin].value = b.pins[pin].value ? 1 : 0;
         else b.pins[pin].value = 0;
@@ -374,8 +389,8 @@
           rt.warn('nopinmode-' + pin, `Falta pinMode(${pin}, OUTPUT)`,
             `Usaste digitalWrite en el pin ${pin} sin configurarlo como salida. En una placa real el LED se vería muy débil.`);
         }
+        setSignal(pin, null);
         p.value = val ? 1 : 0;
-        p.pwm = null;
         changed();
       },
       digitalRead(pin) {
@@ -406,6 +421,7 @@
         if (rt.burnedPin(pin)) return;
         const v = Math.max(0, Math.min(255, Math.trunc(Number(val) || 0)));
         if (Number(val) > 255 || Number(val) < 0) rt.warn('pwm-range-' + pin, 'analogWrite fuera de rango', `Usaste ${val}, pero analogWrite va de 0 a 255.`);
+        setSignal(pin, null);
         if (p.mode !== 'OUTPUT') { p.mode = 'OUTPUT'; }
         if (!C.PIN.isPwm(pin)) {
           rt.warn('nopwm-' + pin, `El pin ${pin} no tiene PWM (~)`, 'Solo los pines 3, 5, 6, 9, 10 y 11 pueden variar el brillo. Este pin solo prende (≥128) o apaga.');
@@ -422,8 +438,48 @@
       min: Math.min, max: Math.max, abs: Math.abs, pow: Math.pow, sqrt: Math.sqrt, sq: (x) => x * x,
       random(a, b2) { if (b2 === undefined) { b2 = a; a = 0; } return Math.floor(a + Math.random() * (b2 - a)); },
       randomSeed() {},
-      tone(pin) { rt.warn('tone', 'tone() aún no suena en el simulador', 'El zumbador llegará en la siguiente fase.'); },
-      noTone() {},
+      tone(pin, freq, ms) {
+        checkPin(pin, 'tone');
+        if (rt.burnedPin(pin)) return;
+        const f = Number(freq);
+        if (!(f >= 31 && f <= 65535)) {
+          rt.warn('tone-freq', `tone(${pin}, ${freq}): frecuencia fuera de rango`, 'Usa un número entre 31 y 65535. Por ejemplo, 440 es la nota La.');
+          return;
+        }
+        setSignal(pin, { tone: f });
+        if (ms > 0) rt.toneTimers.set(pin, setTimeout(() => { api.noTone(pin); }, ms));
+      },
+      noTone(pin) {
+        checkPin(pin, 'noTone');
+        if (b.pins[pin].tone == null) return;
+        setSignal(pin, null);
+        b.pins[pin].value = 0;
+        changed();
+      },
+      Servo: class {
+        attach(pin) {
+          checkPin(pin, 'attach');
+          this.pin = pin;
+          if (this.angle === undefined) this.angle = 90;
+          this.write(this.angle);
+        }
+        write(v) {
+          v = Math.trunc(Number(v) || 0);
+          if (v >= 544) { this.writeMicroseconds(v); return; }
+          if (v < 0 || v > 180) rt.warn('servo-range', 'Ángulo del servo fuera de rango', `Usaste ${v}, pero el servo gira de 0 a 180 grados.`);
+          this.angle = Math.max(0, Math.min(180, v));
+          if (this.pin === undefined) {
+            rt.warn('servo-attach', 'El servo no tiene pin', 'Antes de mover el servo escribe, por ejemplo, motor.attach(9); dentro de setup().');
+            return;
+          }
+          if (rt.burnedPin(this.pin) || b.pins[this.pin].servo === this.angle) return;
+          setSignal(this.pin, { servo: this.angle });
+        }
+        writeMicroseconds(us) { this.write(Math.max(0, Math.min(180, Math.round(((us - 544) * 180) / (2400 - 544))))); }
+        read() { return this.angle || 0; }
+        attached() { return this.pin !== undefined; }
+        detach() { if (this.pin !== undefined) { setSignal(this.pin, null); b.pins[this.pin].value = 0; this.pin = undefined; } }
+      },
       String(v, base) { return fmtNum(v, base); },
       Serial: {
         begin(baud) { rt.serialBegun = true; if (baud !== 9600 && baud !== 115200) C.serial.write(`[Velocidad ${baud} baudios]\n`); },
@@ -443,6 +499,7 @@
     t0: 0,
     serialBegun: false,
     pending: new Set(),
+    toneTimers: new Map(),
     warned: new Set(),
     ticks: 0,
     lastYield: 0,
@@ -452,7 +509,11 @@
       const errors = check(clean);
       if (errors.length) return { errors };
       const tr = transpile(clean);
-      const unsupported = tr.includes.filter((inc) => !/Arduino\.h/.test(inc));
+      const unsupported = tr.includes.filter((inc) => !/\b(Arduino|Servo)\.h/.test(inc));
+      const servoAt = maskStrings(clean).split('\n').findIndex((ln) => !/^\s*#/.test(ln) && /\bServo\s+\w/.test(ln));
+      if (servoAt >= 0 && !tr.includes.some((inc) => /\bServo\.h/.test(inc))) {
+        return { errors: [{ line: servoAt + 1, msg: 'Para usar el servo falta escribir #include <Servo.h> en la primera línea.' }] };
+      }
       const body = PRELUDE + tr.code + '\n;return {setup: typeof setup === "function" ? setup : null, loop: typeof loop === "function" ? loop : null};';
       try {
         const fn = new AsyncFunction('__api', body);
@@ -524,6 +585,8 @@
       this.running = false;
       for (const e of this.pending) { clearTimeout(e.t); e.reject(STOP); }
       this.pending.clear();
+      for (const t of this.toneTimers.values()) clearTimeout(t);
+      this.toneTimers.clear();
     },
 
     warn(key, title, text) {

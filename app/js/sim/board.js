@@ -18,7 +18,7 @@
     fault: null,
     pins: [],
     reset() {
-      this.pins = Array.from({ length: C.PIN.COUNT }, () => ({ mode: 'INPUT', value: 0, pwm: null }));
+      this.pins = Array.from({ length: C.PIN.COUNT }, () => ({ mode: 'INPUT', value: 0, pwm: null, tone: null, servo: null }));
       this.fault = null;
     },
     /* ¿El pin entrega voltaje alto ahora? (para el LED "L" del pin 13) */

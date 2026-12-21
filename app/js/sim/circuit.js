@@ -107,6 +107,7 @@
     netVersion: -1,
     last: null,
     dirty: true,
+    solved: 0, // cuántas veces se ha calculado (la pantalla lo usa para saber si hay cambios)
     live: {},
 
     ensureNet() {
@@ -120,6 +121,13 @@
     markDirty() { this.dirty = true; },
 
     solveNow() {
+      this.solved++;
+      // Algunas piezas (sensores) solo funcionan si están bien alimentadas:
+      // si una se activa o se apaga, se vuelve a calcular el circuito.
+      for (let i = 0; i < 4; i++) if (!this.solveOnce(i === 3)) break;
+    },
+
+    solveOnce(final) {
       const net = this.ensureNet();
       const board = C.board;
       const state = C.state;
@@ -128,11 +136,13 @@
       // PWM: el pin se prende y apaga muy rápido. Para el brillo se usa la
       // corriente promedio; para revisar daños se usa la corriente máxima.
       const avg = new Map(base.currents);
+      const lows = [];
       if (board.powered) {
         board.pins.forEach((p, k) => {
           if (p.mode !== 'OUTPUT' || p.pwm == null || p.pwm <= 0 || p.pwm >= 255) return;
           const low = stampAndSolve(net, state, board, k);
           const duty = p.pwm / 255;
+          lows.push({ pin: k, state: p, sol: low });
           for (const [tag, iHigh] of base.currents) {
             const iLow = low.currents.has(tag) ? low.currents.get(tag) : 0;
             avg.set(tag, avg.get(tag) - (1 - duty) * (iHigh - iLow));
@@ -143,22 +153,43 @@
       this.last = base;
 
       const events = [];
-      for (const comp of state.components) {
-        const def = C.defs[comp.type];
-        if (!def || !def.evaluate) continue;
+      const apiFor = (comp) => {
         const prefix = comp.id + ':';
-        const api = {
+        const diff = (sol, a, b) => sol.netV(net.pointNet.get(prefix + a)) - sol.netV(net.pointNet.get(prefix + b));
+        return {
           board,
           powered: board.powered,
           current: (tag) => base.currents.get(prefix + tag) || 0,
           avg: (tag) => avg.get(prefix + tag) || 0,
           voltage: (pinId) => base.netV(net.pointNet.get(prefix + pinId)),
           floating: (pinId) => base.netFloating(net.pointNet.get(prefix + pinId)),
+          /* Señal rápida (tone, PWM o servo) que llega entre dos patas, o null. */
+          signal(a, b) {
+            for (const { pin, state: p, sol } of lows) {
+              if (Math.abs(diff(base, a, b) - diff(sol, a, b)) < 1.5) continue;
+              const freq = p.servo != null ? null : p.tone || (pin === 5 || pin === 6 ? 980 : 490);
+              return { pin, freq, servo: p.servo };
+            }
+            return null;
+          },
         };
-        this.live[comp.id] = def.evaluate(comp, api, events) || {};
+      };
+      if (!final) {
+        let again = false;
+        for (const comp of state.components) {
+          const def = C.defs[comp.type];
+          if (def && def.sense && def.sense(comp, apiFor(comp))) again = true;
+        }
+        if (again) return true;
+      }
+      for (const comp of state.components) {
+        const def = C.defs[comp.type];
+        if (!def || !def.evaluate) continue;
+        this.live[comp.id] = def.evaluate(comp, apiFor(comp), events) || {};
       }
       this.dirty = false;
       if (events.length && C.events) events.forEach((ev) => C.events.emit(ev));
+      return false;
     },
 
     /* Lectura de un pin de la placa desde el programa (digitalRead/analogRead). */
