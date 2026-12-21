@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "chispa-lab",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5317", "--directory", "app"],
+      "port": 5317
+    }
+  ]
+}

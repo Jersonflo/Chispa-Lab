@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chispa Lab · Simulador de electrónica</title>
+  <meta name="description" content="Simulador para aprender a usar el kit compatible con Arduino UNO sin quemar componentes.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⚡</span>
+      <div>
+        <h1>Chispa Lab</h1>
+        <p>Prueba, falla y aprende sin quemar nada</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-run" class="btn btn-run">▶ Ejecutar</button>
+      <button id="btn-stop" class="btn btn-stop" disabled>■ Detener</button>
+      <button id="btn-repair" class="btn" title="Cambia los componentes quemados por unos nuevos">♻ Reemplazar dañados</button>
+      <button id="btn-help" class="btn btn-ghost">? Cómo se usa</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section>
+        <h2>Componentes</h2>
+        <div id="palette" class="palette"></div>
+        <p class="hint">Clic para agregar · arrastra para mover · <kbd>R</kbd> gira · <kbd>Supr</kbd> borra</p>
+      </section>
+      <section>
+        <h2>Cables</h2>
+        <p class="hint">Haz clic en un pin o hoyo, y luego en otro, para unirlos con un cable.</p>
+        <div id="wire-colors" class="swatches"></div>
+      </section>
+      <section id="props-section" hidden>
+        <h2>Seleccionado</h2>
+        <div id="props"></div>
+      </section>
+      <section>
+        <h2>Ejemplos</h2>
+        <div id="examples" class="examples"></div>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <div id="status" class="status off">Placa apagada</div>
+      <svg id="workspace" viewBox="8 24 1114 466" preserveAspectRatio="xMidYMid meet" aria-label="Mesa de trabajo"></svg>
+      <div id="tooltip" class="tooltip" hidden></div>
+      <div class="zoom-bar">
+        <button id="zoom-in" class="btn btn-small" title="Acercar (rueda del mouse)">＋</button>
+        <button id="zoom-out" class="btn btn-small" title="Alejar">－</button>
+        <button id="zoom-fit" class="btn btn-small" title="Ver todo">⤢ Ver todo</button>
+      </div>
+      <p class="stage-hint">Rueda del mouse: zoom · arrastra el fondo para moverte</p>
+    </section>
+
+    <section class="right">
+      <div class="code-head">
+        <h2>Código</h2>
+        <span class="hint">Lenguaje Arduino (C/C++)</span>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter"></div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código"></textarea>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="messages">Avisos <span id="msg-count" class="badge" hidden>0</span></button>
+        <button class="tab" data-tab="serial">Monitor serie</button>
+      </div>
+      <div class="panel" id="panel-messages"><ul id="messages" class="messages"></ul></div>
+      <div class="panel" id="panel-serial" hidden>
+        <pre id="serial" class="serial"></pre>
+        <button id="btn-clear-serial" class="btn btn-small">Limpiar</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="help" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="help-title">
+      <h2 id="help-title">⚡ ¿Cómo se usa Chispa Lab?</h2>
+      <ol class="steps">
+        <li><strong>Agrega componentes</strong> desde la izquierda y arrástralos a la protoboard. Se encajan solos en los hoyos.</li>
+        <li><strong>Conecta con cables:</strong> clic en un pin de la placa o en un hoyo, y luego clic en el otro punto.</li>
+        <li><strong>Pasa el mouse</strong> por un hoyo: se iluminan los que están conectados entre sí.</li>
+        <li><strong>Escribe el código</strong> a la derecha y presiona <strong>▶ Ejecutar</strong>.</li>
+        <li><strong>Si algo se quema</strong>, en <em>Avisos</em> te explicamos por qué. Corrige y usa <strong>♻ Reemplazar dañados</strong>.</li>
+      </ol>
+      <p class="hint">Consejo: empieza con el ejemplo <em>“Error: LED sin resistencia”</em> para ver lo que le pasó al kit real, sin gastar nada.</p>
+      <button id="help-close" class="btn btn-run">¡Empezar!</button>
+    </div>
+  </div>
+
+  <script src="js/core/registry.js"></script>
+  <script src="js/sim/solver.js"></script>
+  <script src="js/sim/board.js"></script>
+  <script src="js/sim/circuit.js"></script>
+  <script src="js/sim/interpreter.js"></script>
+  <script src="js/components/arduino-uno.js"></script>
+  <script src="js/components/breadboard.js"></script>
+  <script src="js/components/led.js"></script>
+  <script src="js/components/resistor.js"></script>
+  <script src="js/components/button.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/ui/panels.js"></script>
+  <script src="js/ui/workspace.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
