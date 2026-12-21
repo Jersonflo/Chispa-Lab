@@ -1,0 +1,14 @@
+# Programa Arduino 0023 (antiguo e incompleto, no funciona)
+kit arduino unal/arduino-0023/
+
+# Manuales PDF de SainSmart (con copyright, se guardan solo en local)
+*.pdf
+
+# Archivos temporales de Office
+~$*
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+node_modules/
