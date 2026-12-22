@@ -7,27 +7,36 @@
 
   /* Degradados y filtros compartidos por todos los dibujos. */
   C.svgDefs = function () {
+    const lin = (id, stops, dir) => `<linearGradient id="${id}" ${dir || 'x1="0" y1="0" x2="0" y2="1"'}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
+    const rad = (id, stops, at) => `<radialGradient id="${id}" ${at || ''}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('')}</radialGradient>`;
+    const LEFT = 'x1="0" y1="0" x2="1" y2="0"', DIAG = 'x1="0" y1="0" x2="1" y2="1"', LIT = 'cx="36%" cy="28%" r="78%"';
     return `
-      <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
       <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2"/></filter>
       <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <filter id="drop" x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3b2f1e" flood-opacity=".22"/></filter>
-      <filter id="drop-sm" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".3"/></filter>
-      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#d8d2c4"/></pattern>
-      <linearGradient id="res-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dfb6"/><stop offset="1" stop-color="#d9bf8a"/></linearGradient>
-      <linearGradient id="res-hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b48c"/><stop offset="1" stop-color="#d9784a"/></linearGradient>
-      <linearGradient id="cyl-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
-      <linearGradient id="btn-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#1d2025"/></linearGradient>
-      <radialGradient id="btn-cap" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ff7a63"/><stop offset=".6" stop-color="#e0402d"/><stop offset="1" stop-color="#a3261a"/></radialGradient>
-      <linearGradient id="pot-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fd0"/><stop offset="1" stop-color="#22528f"/></linearGradient>
-      <linearGradient id="servo-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82d6"/><stop offset="1" stop-color="#235ea6"/></linearGradient>
-      <linearGradient id="board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a8494"/><stop offset="1" stop-color="#0f6170"/></linearGradient>
-      <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset=".5" stop-color="#aeb5bd"/><stop offset="1" stop-color="#d0d5da"/></linearGradient>
-      <linearGradient id="jack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#141518"/></linearGradient>
-      <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373d"/><stop offset="1" stop-color="#1a1c20"/></linearGradient>
-      <linearGradient id="bb-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf9f4"/><stop offset="1" stop-color="#ece6da"/></linearGradient>
-      <linearGradient id="bb-gap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfc8ba"/><stop offset="1" stop-color="#e6e0d4"/></linearGradient>
-      ${C.ledDefs ? C.ledDefs() : ''}`;
+      <filter id="drop" x="-10%" y="-10%" width="125%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#1b262c" flood-opacity=".22"/><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#1b262c" flood-opacity=".2"/></filter>
+      <filter id="drop-sm" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="1" dy="2.5" stdDeviation="1.8" flood-color="#10181c" flood-opacity=".38"/></filter>
+      <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="#e3e7e8"/><path d="M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100" stroke="#dbe0e1" stroke-width=".7"/><path d="M0 0H100M0 0V100" stroke="#d1d7d9" stroke-width="1.4"/></pattern>` +
+      lin('res-body', [[0, '#cdb386'], [0.22, '#f4e4c1'], [0.5, '#e0c796'], [1, '#a98a55']]) +
+      lin('res-hot', [[0, '#d98a5c'], [0.25, '#f7c2a0'], [1, '#b2532b']]) +
+      lin('cyl-shade', [[0, '#000', 0.12], [0.18, '#fff', 0.55], [0.36, '#fff', 0], [0.68, '#000', 0], [1, '#000', 0.4]]) +
+      lin('steel', [[0, '#fbfcfc'], [0.3, '#cfd5d9'], [0.55, '#a5adb3'], [0.8, '#c9cfd3'], [1, '#8b949a']]) +
+      lin('steel-h', [[0, '#8f989e'], [0.18, '#e9edef'], [0.45, '#bcc4c9'], [0.8, '#dde2e4'], [1, '#8a9399']], LEFT) +
+      lin('metal', [[0, '#eef1f3'], [0.5, '#aeb5bd'], [1, '#d4d9dd']]) +
+      rad('steel-top', [[0, '#ffffff'], [0.55, '#ccd2d6'], [1, '#8d969c']], LIT) +
+      lin('gold', [[0, '#ffe9a8'], [0.5, '#d9a93f'], [1, '#a87817']]) +
+      lin('plastic', [[0, '#4b5157'], [0.12, '#30353a'], [0.85, '#1d2125'], [1, '#0f1214']]) +
+      rad('plastic-round', [[0, '#565d64'], [0.45, '#2b3035'], [1, '#101316']], LIT) +
+      lin('jack', [[0, '#17191c'], [0.2, '#4a5056'], [0.45, '#24282c'], [1, '#0b0d0e']]) +
+      lin('chip', [[0, '#43494f'], [0.08, '#2b3034'], [1, '#17191c']]) +
+      rad('btn-cap', [[0, '#ff9a86'], [0.45, '#dd3f2c'], [1, '#8d1c10']], LIT) +
+      lin('servo-body', [[0, '#5d9be8'], [0.1, '#2f74cf'], [0.85, '#1d569f'], [1, '#123c74']]) +
+      lin('board', [[0, '#11809a'], [0.55, '#0b6479'], [1, '#07495a']], DIAG) +
+      lin('bb-base', [[0, '#ffffff'], [1, '#f3f5f5']]) +
+      lin('bb-gap', [[0, '#b9c1c4'], [0.35, '#d9dee0'], [1, '#eef1f1']]) +
+      lin('hole', [[0, '#14181b'], [1, '#4b545a']]) +
+      rad('ldr-face', [[0, '#fdf1d6'], [0.7, '#ecd4a0'], [1, '#c9a566']], LIT) +
+      lin('glass', [[0, '#fff', 0.5], [0.5, '#fff', 0], [1, '#fff', 0.1]], DIAG) +
+      (C.ledDefs ? C.ledDefs() : '');
   };
 
   const W = (C.workspace = {
@@ -46,7 +55,7 @@
       this.hooks = hooks;
       svg.innerHTML = `<defs>${C.svgDefs()}</defs>
         <rect x="-3000" y="-3000" width="8000" height="8000" fill="url(#grid)" class="bg"/>`;
-      for (const name of ['boards', 'parts', 'wires', 'preview']) {
+      for (const name of ['boards', 'ghost', 'parts', 'wires', 'flow', 'ghostwire', 'preview', 'marks']) {
         const g = document.createElementNS(NS, 'g');
         g.setAttribute('class', 'layer-' + name);
         svg.appendChild(g);
@@ -98,6 +107,9 @@
       }
       this.renderWires();
       this.refreshOccupied();
+      this.applyHints();
+      C.diagnose.render();
+      C.builder.render();
     },
 
     transformOf(comp) { return `translate(${comp.x},${comp.y}) rotate(${comp.rot || 0})`; },
@@ -123,24 +135,72 @@
     },
 
     wirePath(a, b) {
+      const lane = this.lane(a, b);
+      if (lane) return lane.d;
+      if (this.upright(a, b)) {
+        const k = (b.y - a.y) * 0.45;
+        return `M${a.x} ${a.y} C${a.x} ${a.y + k} ${b.x} ${b.y - k} ${b.x} ${b.y}`;
+      }
+      const c = this.wireBend(a, b);
+      return `M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`;
+    },
+
+    // Cables que suben de la placa a la protoboard: salen y llegan derechos.
+    upright(a, b) { return Math.abs(a.y - b.y) > 60 && Math.abs(a.y - b.y) > Math.abs(a.x - b.x) * 0.25; },
+
+    /* Los pines de abajo de la placa (5V, GND, A0…) dan la vuelta por la derecha
+     * para no taparla. Cada pin tiene su carril y así no se cruzan. */
+    lane(a, b) {
+      const uno = C.state.components.find((c) => c.type === 'uno');
+      const bb = C.state.components.find((c) => c.type === 'breadboard');
+      if (!uno || !bb || bb.y + 368 > uno.y) return null;
+      const low = (p) => Math.abs(p.y - uno.y - 232) < 1 && p.x > uno.x + 100 && p.x < uno.x + 380;
+      const s = low(a) && b.y < uno.y ? a : low(b) && a.y < uno.y ? b : null;
+      if (!s) return null;
+      const t = s === a ? b : a;
+      const k = (uno.x + 370 - s.x) / 20;
+      const Y = s.y + 34 + k * 5, X = uno.x + 416 + k * 6, top = uno.y - 4;
+      const mid = { x: X, y: uno.y + 110 };
+      const d = s === a
+        ? `M${s.x} ${s.y} V${Y - 9} Q${s.x} ${Y} ${s.x + 9} ${Y} H${X - 9} Q${X} ${Y} ${X} ${Y - 9} V${top} C${X} ${top - 46} ${t.x} ${t.y + 56} ${t.x} ${t.y}`
+        : `M${t.x} ${t.y} C${t.x} ${t.y + 56} ${X} ${top - 46} ${X} ${top} V${Y - 9} Q${X} ${Y} ${X - 9} ${Y} H${s.x + 9} Q${s.x} ${Y} ${s.x} ${Y - 9} V${s.y}`;
+      return { d, mid };
+    },
+
+    // Punto por donde pasa el cable a mitad de camino.
+    wireMid(a, b) {
+      const lane = this.lane(a, b);
+      if (lane) return lane.mid;
+      if (this.upright(a, b)) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const c = this.wireBend(a, b);
+      return { x: (a.x + 2 * c.x + b.x) / 4, y: (a.y + 2 * c.y + b.y) / 4 };
+    },
+
+    wireBend(a, b) {
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       const bend = Math.min(40, d * 0.18);
       const mx = (a.x + b.x) / 2 - (dy / (d || 1)) * bend;
       const my = (a.y + b.y) / 2 + (dx / (d || 1)) * bend * (dx < 0 ? -1 : 1) - bend * 0.3;
-      return `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
+      return { x: mx, y: my };
     },
 
     renderWires() {
       let s = '';
+      // Punta del cable: conector negro si sale derecho, o solo la punta en los puentes cortos
+      const plug = (p, q, color) => {
+        const lane = this.lane(p, q);
+        if (!lane && !this.upright(p, q)) return `<circle class="wire-end" cx="${p.x}" cy="${p.y}" r="4" fill="${color}"/><circle class="wire-tip" cx="${p.x}" cy="${p.y}" r="1.7"/>`;
+        const down = lane ? true : q.y > p.y;
+        return `<rect class="wire-plug" x="${p.x - 4.6}" y="${down ? p.y - 3 : p.y - 17}" width="9.2" height="20" rx="1.8"/><rect class="wire-plug-shine" x="${p.x - 2.8}" y="${down ? p.y - 1 : p.y - 15}" width="1.5" height="16" rx=".7"/>`;
+      };
       for (const w of C.state.wires) {
         const a = this.pointPos(w.from), b = this.pointPos(w.to);
         if (!a || !b) continue;
         const d = this.wirePath(a, b);
         const sel = this.isSel('wire', w.id) ? ' selected' : '';
         s += `<g class="wire${sel}" data-wire="${w.id}"><path class="wire-hit" d="${d}"/><path class="wire-shadow" d="${d}"/><path class="wire-core" d="${d}" stroke="${w.color}"/><path class="wire-shine" d="${d}"/>` +
-          `<circle class="wire-end" cx="${a.x}" cy="${a.y}" r="3.6" fill="${w.color}"/><circle class="wire-tip" cx="${a.x}" cy="${a.y}" r="1.6"/>` +
-          `<circle class="wire-end" cx="${b.x}" cy="${b.y}" r="3.6" fill="${w.color}"/><circle class="wire-tip" cx="${b.x}" cy="${b.y}" r="1.6"/></g>`;
+          plug(a, b, w.color) + plug(b, a, w.color) + '</g>';
       }
       this.layers.wires.innerHTML = s;
     },
@@ -241,6 +301,7 @@
     applyView() {
       const v = this.view;
       this.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+      if (C.diagnose) C.diagnose.place();
     },
 
     scale() {
@@ -275,8 +336,10 @@
         }
       }
       if (!isFinite(x0)) return;
-      const m = 24;
-      this.view = { x: x0 - m, y: Math.min(y0, 40) - m, w: x1 - x0 + 2 * m, h: y1 - Math.min(y0, 40) + 2 * m };
+      const m = 22;
+      const wires = C.state.wires.concat(((C.guide.lesson && C.builder.plan) || []).filter((s) => s.wire).map((s) => s.wire));
+      if (wires.some((w) => { const a = this.pointPos(w.from), b = this.pointPos(w.to); return a && b && this.lane(a, b); })) { y1 += 66; x1 = Math.max(x1, 660); }
+      this.view = { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
       this.applyView();
     },
 
@@ -302,6 +365,7 @@
         const g = this.svg.querySelector(`[data-comp="${c.id}"]`);
         if (g) g.setAttribute('transform', this.transformOf(c));
         this.renderWires();
+        C.diagnose.render();
         return;
       }
       if (this.wireStart) {
@@ -333,6 +397,7 @@
 
     // Encaja el componente en el hoyo o pin más cercano.
     snap(comp) {
+      if (C.builder.snapTo(comp)) return;
       const pins = C.geom.pinsOf(comp);
       let best = null, bestD = 14;
       for (const pin of pins) {
@@ -419,6 +484,29 @@
       this.highlight([]);
       this.tipVisible = false;
       this.hooks.hideTip();
+    },
+
+    /* Mueve la vista si el lugar señalado quedó fuera de la pantalla. */
+    reveal(p) {
+      if (!p) return;
+      const v = this.view;
+      if (p.x > v.x + 40 && p.x < v.x + v.w - 40 && p.y > v.y + 40 && p.y < v.y + v.h - 40) return;
+      v.x = p.x - v.w / 2;
+      v.y = p.y - v.h / 2;
+      this.applyView();
+    },
+
+    /* Pines y patas que la lección pide conectar ahora: palpitan en amarillo. */
+    setHints(points) {
+      const key = points.join();
+      if (key === this.hintKey) return;
+      this.hintKey = key;
+      this.hints = points;
+      this.applyHints();
+    },
+    applyHints() {
+      this.pointEls.forEach((el) => el.classList.remove('hint'));
+      for (const id of this.hints || []) { const el = this.pointEls.get(id); if (el) el.classList.add('hint'); }
     },
 
     highlight(ids) {

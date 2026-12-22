@@ -115,13 +115,13 @@
 
   /* ---------- Circuitos de las soluciones ---------- */
   const ledParts = (n, col, color) => [
-    part('r' + n, 'resistor', hole('e', col), { ohms: 220 }),
-    part('led' + n, 'led', hole('d', col + 4), { color }),
+    part('r' + n, 'resistor', hole('i', col), { ohms: 220 }),
+    part('led' + n, 'led', hole('g', col + 4), { color }),
   ];
-  const ledWires = (pin, col, color) => [[`uno:${pin}`, `bb:a${col}`, color], [`bb:a${col + 5}`, `bb:tn${col + 5}`, BLACK]];
-  const GND_TOP = ['uno:GND_T', 'bb:tn1', BLACK], GND_BOT = ['uno:GND_1', 'bb:bn1', BLACK], V5 = ['uno:5V', 'bb:bp1', RED];
-  const potParts = () => part('potentiometer1', 'potentiometer', hole('g', 15), { pos: 50 });
-  const potWires = [['bb:j15', 'bb:bn15', BLACK], ['bb:j17', 'bb:bp17', RED], ['uno:A0', 'bb:j16', GREEN]];
+  const ledWires = (pin, col, color) => [[`uno:${pin}`, `bb:j${col}`, color], [`bb:j${col + 5}`, `bb:bn${col + 5}`, BLACK]];
+  const GND = ['uno:GND_T', 'bb:bn7', BLACK], V5 = ['uno:5V', 'bb:bp30', RED];
+  const potParts = () => part('potentiometer1', 'potentiometer', hole('g', 22), { pos: 50 });
+  const potWires = [['bb:j22', 'bb:bn22', BLACK], ['bb:j24', 'bb:bp24', RED], ['uno:A0', 'bb:j23', GREEN]];
   const SEG_PINS = { a: 'D2', b: 'D3', c: 'D4', d: 'D6', e: 'D7', f: 'D8', g: 'D9' };
 
   C.lessons = [
@@ -132,9 +132,9 @@
         parts('Agrega un LED y una resistencia de 220 Ω.', [['led', 1, 'un LED'], ['resistor', 1, 'una resistencia de 220 Ω', ohms(220)]],
           'La resistencia frena la corriente. Sin ella, el LED se quema.'),
         { text: 'Lleva el pin 13 a la pata larga (+) del LED, pasando por la resistencia, y la pata corta (−) a GND.', why: 'La corriente sale del pin, cruza la resistencia y el LED, y vuelve por GND. Si el camino se corta, no enciende.', check: (I) => ledOnPin(I, 'D13') },
-        run('Presiona ▶ Ejecutar y mira el LED.', seeLed('Espera a ver el LED prenderse y apagarse.'), 'digitalWrite prende (HIGH) o apaga (LOW) el pin. delay espera en milisegundos.'),
+        run('Presiona ▶ Ejecutar y mira el LED.', seeLed('Espera a ver el LED prenderse y apagarse.'), 'A la derecha se marca lo que el programa va haciendo en cada momento.'),
       ],
-      challenge: 'Cambia los dos delay(500) por delay(100). ¿Qué pasa?',
+      challenge: 'A la derecha, cambia las dos esperas de 0,5 a 0,1 segundos. ¿Qué pasa?',
       code: `// Lección 1: un LED que parpadea
 const int led = 13;
 
@@ -149,7 +149,7 @@ void loop() {
   delay(500);
 }
 `,
-      solution: () => [ledParts(1, 5, 'red'), [GND_TOP, ...ledWires('D13', 5, YELLOW)]],
+      solution: () => [ledParts(1, 9, 'red'), [GND, ...ledWires('D13', 9, YELLOW)]],
     },
     {
       id: 'l-traffic', title: 'Semáforo', level: 'Básico', kit: 'Práctica 3 del kit',
@@ -194,7 +194,7 @@ void loop() {
 }
 `,
       solution: () => [[...ledParts(1, 3, 'red'), ...ledParts(2, 12, 'yellow'), ...ledParts(3, 21, 'green')],
-        [GND_TOP, ...ledWires('D10', 3, RED), ...ledWires('D7', 12, YELLOW), ...ledWires('D4', 21, GREEN)]],
+        [GND, ...ledWires('D10', 3, RED), ...ledWires('D7', 12, YELLOW), ...ledWires('D4', 21, GREEN)]],
     },
     {
       id: 'l-button', title: 'Botón', level: 'Básico', kit: 'Práctica 4 del kit',
@@ -242,9 +242,9 @@ void loop() {
           const v = (live('potentiometer')[0] || {}).voltage;
           if (v !== undefined) { mem.min = Math.min(mem.min === undefined ? v : mem.min, v); mem.max = Math.max(mem.max || 0, v); }
           return mem.max - mem.min > 2.5 ? null : 'Mueve la perilla un poco más y mira cómo cambia el parpadeo.';
-        }, 'analogRead convierte el voltaje en un número de 0 a 1023. Míralo en el Monitor serie.'),
+        }, 'analogRead convierte el voltaje en un número de 0 a 1023. Míralo en Mensajes de la placa.'),
       ],
-      challenge: 'Conecta el LED al pin 9 y usa analogWrite(led, valor / 4); para cambiar el brillo.',
+      challenge: 'Pasa el cable del LED al pin 9 y, en Código, usa analogWrite(led, valor / 4); para cambiar el brillo.',
       code: `// Lección 4: la perilla decide la velocidad
 const int perilla = A0;
 const int led = 13;
@@ -264,7 +264,7 @@ void loop() {
   delay(valor);
 }
 `,
-      solution: () => [[...ledParts(1, 5, 'red'), potParts()], [GND_TOP, GND_BOT, V5, ...ledWires('D13', 5, YELLOW), ...potWires]],
+      solution: () => [[...ledParts(1, 9, 'red'), potParts()], [GND, V5, ...ledWires('D13', 9, YELLOW), ...potWires]],
     },
     {
       id: 'l-buzzer', title: 'Zumbador: sirena', level: 'Básico', kit: 'Capítulo 7 del kit',
@@ -275,9 +275,9 @@ void loop() {
           text: 'Une la pata + con el pin 8 y la pata − con GND.',
           check: (I) => first(wireTo(I, 'buzzer', 'p', I.pin('D8'), 'Falta unir la pata + del zumbador con el pin 8.'), wireTo(I, 'buzzer', 'n', I.gnd, 'Falta unir la pata − del zumbador con GND.')),
         },
-        run('Presiona ▶ Ejecutar y escucha.', () => (live('buzzer').some((b) => b.sound) ? null : 'Todavía no suena.'), 'tone(pin, frecuencia) hace vibrar el zumbador. Más frecuencia es un sonido más agudo.'),
+        run('Presiona ▶ Ejecutar y escucha.', () => (live('buzzer').some((b) => b.sound) ? null : 'Todavía no suena.'), 'El programa sube y baja el tono sin parar, por eso suena como una sirena.'),
       ],
-      challenge: 'Toca do, re, mi: usa las frecuencias 262, 294 y 330 con un delay entre ellas.',
+      challenge: 'Toca do, re, mi: en Código, usa los tonos 262, 294 y 330 con una espera entre ellos.',
       code: `// Lección 5: sirena
 const int zumbador = 8;
 
@@ -295,7 +295,7 @@ void loop() {
   }
 }
 `,
-      solution: () => [[part('buzzer1', 'buzzer', hole('e', 12), { kind: 'passive' })], [GND_TOP, ['uno:D8', 'bb:a12', ORANGE], ['bb:a14', 'bb:tn14', BLACK]]],
+      solution: () => [[part('buzzer1', 'buzzer', hole('g', 14), { kind: 'passive' })], [GND, ['uno:D8', 'bb:j14', ORANGE], ['bb:j16', 'bb:bn16', BLACK]]],
     },
     {
       id: 'l-light', title: 'Lámpara automática', level: 'Intermedio', kit: 'Capítulo 11 del kit',
@@ -324,7 +324,7 @@ void loop() {
         { text: 'Conecta el LED al pin 13 con su resistencia de 220 Ω.', check: (I) => ledOnPin(I, 'D13') },
         run('Presiona ▶ Ejecutar. Baja la luz con el control de abajo hasta que prenda el LED, y vuelve a subirla.', seeLed('Baja la luz hasta que prenda el LED y luego súbela.')),
       ],
-      challenge: 'Cambia el 400 por otro número para que prenda más temprano o más tarde.',
+      challenge: 'A la derecha, cambia el 400 por otro número para que prenda más temprano o más tarde.',
       code: `// Lección 6: lámpara automática
 const int sensor = A0;
 const int lampara = 13;
@@ -346,8 +346,8 @@ void loop() {
   delay(100);
 }
 `,
-      solution: () => [[...ledParts(1, 5, 'yellow'), part('photoresistor1', 'photoresistor', hole('g', 15), { light: 60 }), part('r2', 'resistor', hole('i', 17), { ohms: 10000 })],
-        [GND_TOP, GND_BOT, V5, ...ledWires('D13', 5, YELLOW), ['bb:j15', 'bb:bp15', RED], ['uno:A0', 'bb:j17', GREEN], ['bb:j21', 'bb:bn21', BLACK]]],
+      solution: () => [[...ledParts(1, 9, 'yellow'), part('photoresistor1', 'photoresistor', hole('g', 20), { light: 60 }), part('r2', 'resistor', hole('i', 22), { ohms: 10000 })],
+        [GND, V5, ...ledWires('D13', 9, YELLOW), ['bb:j20', 'bb:bp20', RED], ['uno:A0', 'bb:j22', GREEN], ['bb:j26', 'bb:bn26', BLACK]]],
     },
     {
       id: 'l-temp', title: 'Alarma de temperatura', level: 'Intermedio', kit: 'Capítulo 12 del kit',
@@ -364,7 +364,7 @@ void loop() {
           },
         },
         { text: 'Conecta el LED al pin 13 con su resistencia.', check: (I) => ledOnPin(I, 'D13') },
-        run('Presiona ▶ Ejecutar y sube la temperatura a más de 30 °C.', () => (ledOn() && C.state.components.some((c) => c.type === 'lm35' && c.props.temp > 30) ? null : 'Sube la temperatura con el control de abajo hasta que prenda el LED.'), 'Mira los grados en el Monitor serie.'),
+        run('Presiona ▶ Ejecutar y sube la temperatura a más de 30 °C.', () => (ledOn() && C.state.components.some((c) => c.type === 'lm35' && c.props.temp > 30) ? null : 'Sube la temperatura con el control de abajo hasta que prenda el LED.'), 'Mira los grados en Mensajes de la placa.'),
       ],
       challenge: 'Agrega un zumbador para que la alarma también suene.',
       code: `// Lección 7: alarma de temperatura
@@ -391,8 +391,8 @@ void loop() {
   delay(300);
 }
 `,
-      solution: () => [[...ledParts(1, 5, 'red'), part('lm351', 'lm35', hole('g', 15), { temp: 25 })],
-        [GND_TOP, GND_BOT, V5, ...ledWires('D13', 5, YELLOW), ['bb:j15', 'bb:bp15', RED], ['uno:A0', 'bb:j16', GREEN], ['bb:j17', 'bb:bn17', BLACK]]],
+      solution: () => [[...ledParts(1, 9, 'red'), part('lm351', 'lm35', hole('g', 20), { temp: 25 })],
+        [GND, V5, ...ledWires('D13', 9, YELLOW), ['bb:j20', 'bb:bp20', RED], ['uno:A0', 'bb:j21', GREEN], ['bb:j22', 'bb:bn22', BLACK]]],
     },
     {
       id: 'l-servo', title: 'Mover un servo', level: 'Intermedio', kit: 'Capítulo 21 del kit',
@@ -433,8 +433,8 @@ void loop() {
   delay(15);
 }
 `,
-      solution: () => [[potParts(), { ...part('servo1', 'servo', { x: 850, y: 90 }) }],
-        [GND_TOP, GND_BOT, V5, ...potWires, ['servo1:g', 'bb:tn18', BLACK], ['servo1:v', 'bb:tp19', RED], ['bb:bp30', 'bb:tp30', RED], ['uno:D9', 'servo1:s', ORANGE]]],
+      solution: () => [[potParts(), part('servo1', 'servo', hole('g', 11))],
+        [GND, V5, ...potWires, ['bb:j11', 'bb:bn11', BLACK], ['bb:j12', 'bb:bp12', RED], ['uno:D9', 'bb:j13', ORANGE]]],
     },
     {
       id: 'l-seg', title: 'Contador con display', level: 'Avanzado', kit: 'Capítulo 13 del kit',
@@ -507,7 +507,7 @@ void loop() {
         const place = { g: ['b', 6, 'c6'], f: ['a', 7, 'c7'], a: ['b', 13, 'c17'], b: ['a', 14, 'c18'], e: ['i', 6, 'g6'], d: ['j', 7, 'g7'], c: ['i', 13, 'g17'] };
         const colors = [YELLOW, BLUE, GREEN, ORANGE, '#8a43c9', RED, '#e9eef2'];
         const comps = [part('sevenseg1', 'sevenseg', hole('c', 10), { common: 'cathode' })];
-        const ws = [GND_TOP, ['bb:a12', 'bb:tn12', BLACK]];
+        const ws = [GND, ['bb:j12', 'bb:bn12', BLACK]];
         Object.keys(place).forEach((seg, i) => {
           const [row, col, wireHole] = place[seg];
           comps.push(part('r' + (i + 1), 'resistor', hole(row, col), { ohms: 220 }));

@@ -14,6 +14,7 @@
       options: [{ value: 'passive', label: 'Pasivo' }, { value: 'active', label: 'Activo' }],
       note: 'Pasivo: toca notas con tone(). Activo: suena solo al recibir 5V, siempre con el mismo tono.',
     }],
+    flowPath: () => [[0, 0], [8, -10], [32, -10], [40, 0]],
     bounds: { x: -6, y: -56, w: 52, h: 58 },
     help: 'La pata + va al pin de la placa y la − a GND.',
     pins() {
@@ -25,9 +26,10 @@
     render(comp, live) {
       const on = !!(live && live.sound);
       let s = C.legPath('M0 0 L8 -10') + C.legPath('M40 0 L32 -10');
-      s += `<circle cx="20" cy="-31" r="23" fill="url(#chip)" stroke="#0b0c0e"/><circle cx="20" cy="-31" r="17" fill="none" stroke="#4a4e55" stroke-width="1"/>`;
-      s += `<circle cx="20" cy="-31" r="4.5" fill="#08090a" stroke="#565b63"/><text x="4" y="-12" class="buzz-sign">+</text>`;
-      s += `<text x="20" y="-41" class="buzz-kind">${isActive(comp) ? 'ACTIVO' : 'PASIVO'}</text>`;
+      s += `<g filter="url(#drop-sm)"><circle cx="20" cy="-29.500" r="24" fill="#0c0e10"/><circle cx="20" cy="-31" r="24" fill="url(#plastic-round)"/></g><circle cx="20" cy="-31" r="22.800" fill="none" stroke="#fff" stroke-opacity=".16"/>`;
+      s += `<circle cx="20" cy="-31" r="16.500" fill="none" stroke="#0a0c0d" stroke-width="1.600"/><circle cx="20" cy="-30.300" r="16.500" fill="none" stroke="#7c858b" stroke-opacity=".35" stroke-width=".8"/>`;
+      s += `<circle cx="20" cy="-31" r="5" fill="#050607"/><path d="M15.200 -29.500 A5 5 0 0 0 24.800 -29.500" stroke="#8b949a" stroke-opacity=".6" fill="none"/><path d="M4 -43 A20.500 20.500 0 0 1 15 -51" stroke="#fff" stroke-opacity=".35" stroke-width="2.200" stroke-linecap="round" fill="none"/>`;
+      s += `<text x="3.500" y="-14" class="buzz-sign">+</text><text x="20" y="-39.500" class="buzz-kind">${isActive(comp) ? 'ACTIVO' : 'PASIVO'}</text>`;
       if (on) s += `<g class="sound-waves"><path d="M46 -42 q7 11 0 22"/><path d="M52 -48 q11 17 0 34"/><path d="M-6 -42 q-7 11 0 22"/><path d="M-12 -48 q-11 17 0 34"/></g>`;
       return s;
     },

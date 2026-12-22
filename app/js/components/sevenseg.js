@@ -43,16 +43,17 @@
       const dead = burnedSegs(comp);
       let s = '';
       for (let i = 0; i < 5; i++) s += C.legPath(`M${i * 20} 0 V12`) + C.legPath(`M${i * 20} 120 V108`);
-      s += `<rect x="-9" y="8" width="98" height="104" rx="4" fill="#17181b" stroke="#000"/><rect x="-5" y="12" width="90" height="96" rx="3" fill="#24262b"/>`;
+      s += `<g filter="url(#drop-sm)"><rect x="-9" y="8" width="98" height="104" rx="4" fill="url(#plastic)"/></g><rect x="-5" y="12" width="90" height="96" rx="2.500" fill="#202428"/><path d="M-4 13 H84" stroke="#fff" stroke-opacity=".25"/>`;
       TOP.forEach((id, i) => { s += `<text x="${i * 20}" y="19" class="seg-label">${id.startsWith('com') ? 'COM' : id}</text>`; });
       BOTTOM.forEach((id, i) => { s += `<text x="${i * 20}" y="106" class="seg-label">${id.startsWith('com') ? 'COM' : id}</text>`; });
       for (const id of SEGS) {
         const b = br[id] || 0;
-        const fill = dead[id] ? '#0c0c0d' : b > 0.02 ? '#ff3b2a' : '#4a2a2a';
+        const fill = dead[id] ? '#0c0c0d' : b > 0.02 ? '#ff3a24' : '#3d4348';
         const op = b > 0.02 ? (0.35 + 0.65 * b).toFixed(2) : 1;
         const glow = b > 0.3 ? ' filter="url(#glow)"' : '';
         s += id === 'dp' ? `<circle cx="72" cy="90" r="4" fill="${fill}" opacity="${op}"${glow}/>` : `<path d="${SHAPE[id]}" fill="${fill}" opacity="${op}"${glow}/>`;
       }
+      s += '<path d="M-5 14.500 Q-5 12 -2.500 12 H52 L18 108 H-2.500 Q-5 108 -5 105.500 Z" fill="#fff" opacity=".045"/>';
       if (Object.keys(dead).length) s += C.smoke(40, 20);
       return s;
     },
@@ -75,7 +76,8 @@
           events.push({
             level: 'danger', key: 'seg-burn-' + comp.id, compId: comp.id, burned: true,
             title: `¡Se quemó el segmento "${id}" del display!`,
-            text: `Le llegaron ${C.fmt.mA(r.current(id))}. Cada segmento es un LED y aguanta unos 20 mA.`,
+            text: 'Cada raya del número es un LED, y a este le llegó más corriente de la que aguanta.',
+            data: `Pasaron ${C.fmt.mA(r.current(id))}. Cada segmento aguanta 20 mA.`,
             tip: 'Pon una resistencia de 220 Ω entre cada segmento y su pin.',
           });
           continue;

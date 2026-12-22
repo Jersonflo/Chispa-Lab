@@ -5,90 +5,125 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chispa Lab · Simulador de electrónica</title>
   <meta name="description" content="Simulador para aprender a usar el kit compatible con Arduino UNO sin quemar componentes.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='10' fill='%230b6479'/><path d='M23 5 10 23h8l-3 12 15-19h-9z' fill='%23fff'/></svg>">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <!-- Íconos: se usan con C.icon('nombre') o <use href="#i-nombre"> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.5a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3.9-1.3 1.9M12 17v.1"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></symbol>
+    <symbol id="i-parts" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.500"/><path d="M10 7V3.500M14 7V3.500M10 20.500V17M14 20.500V17M7 10H3.500M7 14H3.500M20.500 10H17M20.500 14H17"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.500-5.400L19 9M19 4v5h-5"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c1 4 5.500 6 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.500-4 2.500-5 .3 1.500 1 2.300 2 2.500C10.500 8.500 11 5.500 12 3z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.1"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.500h6M10 20.500h4M8.800 14.500a6 6 0 1 1 6.400 0v3H8.800z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.500V8M12 16v5.500M2.500 12H8M16 12h5.500"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 13.500V5a2 2 0 1 1 4 0v8.500a4 4 0 1 1-4 0zM12 9v8"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.500 7-5 5 5 5M15.500 7l5 5-5 5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><path d="M3 12h3M10.500 12h3M18 12h3M17.500 8l4 4-4 4"/></symbol>
+    <symbol id="i-knob" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m12 12 4-5"/></symbol>
+  </svg>
+
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">⚡</span>
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0b6479"/><path d="M23 5 10 23h8l-3 12 15-19h-9z" fill="#fff"/></svg>
       <div>
         <h1>Chispa Lab</h1>
-        <p>Prueba, falla y aprende sin quemar nada</p>
+        <p>Tu kit de electrónica, paso a paso</p>
       </div>
     </div>
     <div class="actions">
-      <button id="btn-run" class="btn btn-run">▶ Ejecutar</button>
-      <button id="btn-stop" class="btn btn-stop" disabled>■ Detener</button>
-      <button id="btn-repair" class="btn" title="Cambia los componentes quemados por unos nuevos">♻ Reemplazar dañados</button>
-      <button id="btn-sound" class="btn btn-ghost" title="Silenciar" aria-label="Sonido">🔊</button>
-      <button id="btn-help" class="btn btn-ghost">? Cómo se usa</button>
+      <button id="btn-run" class="btn btn-run"><svg class="ic"><use href="#i-play"/></svg>Ejecutar</button>
+      <button id="btn-stop" class="btn btn-stop" disabled><svg class="ic"><use href="#i-stop"/></svg>Detener</button>
+      <button id="btn-repair" class="btn btn-top" title="Cambia las piezas quemadas por unas nuevas"><svg class="ic"><use href="#i-swap"/></svg>Reemplazar dañados</button>
+      <button id="btn-undo" class="btn btn-top btn-icon" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="ic"><use href="#i-undo"/></svg></button>
+      <button id="btn-sound" class="btn btn-top btn-icon" title="Silenciar" aria-label="Sonido"><svg class="ic"><use href="#i-sound"/></svg></button>
+      <button id="btn-help" class="btn btn-top"><svg class="ic"><use href="#i-help"/></svg>Cómo se usa</button>
     </div>
   </header>
 
   <main class="layout">
     <aside class="sidebar">
       <div class="side-tabs">
-        <button class="side-tab active" data-side="learn">📘 Aprender</button>
-        <button class="side-tab" data-side="parts">🧩 Piezas</button>
+        <button class="side-tab active" data-side="learn"><svg class="ic"><use href="#i-book"/></svg>Aprender</button>
+        <button class="side-tab" data-side="parts"><svg class="ic"><use href="#i-parts"/></svg>Piezas</button>
       </div>
       <div id="side-parts" hidden>
-      <section>
-        <h2>Componentes</h2>
-        <div id="palette" class="palette"></div>
-        <p class="hint">Clic para agregar · arrastra para mover · <kbd>R</kbd> gira · <kbd>Supr</kbd> borra</p>
-      </section>
-      <section>
-        <h2>Cables</h2>
-        <p class="hint">Haz clic en un pin o hoyo, y luego en otro, para unirlos con un cable.</p>
-        <div id="wire-colors" class="swatches"></div>
-      </section>
-      <section id="props-section" hidden>
-        <h2>Seleccionado</h2>
-        <div id="props"></div>
-      </section>
+        <section id="props-section" class="props-card" hidden>
+          <h2>Pieza seleccionada</h2>
+          <div id="props"></div>
+        </section>
+        <section>
+          <div id="palette"></div>
+          <p class="hint">Clic para agregar, arrastra para mover. <kbd>R</kbd> gira y <kbd>Supr</kbd> borra.</p>
+        </section>
+        <section>
+          <h2>Cables</h2>
+          <p class="hint">Haz clic en un pin o hoyo, y luego en otro, para unirlos.</p>
+          <div id="wire-colors" class="swatches"></div>
+        </section>
       </div>
       <div id="side-learn">
-      <section>
-        <h2>Lecciones del kit</h2>
-        <p class="hint">Paso a paso. El simulador revisa tus conexiones y te dice qué falta.</p>
-        <div id="lessons" class="examples"></div>
-      </section>
-      <section>
-        <h2>Ejemplos ya armados</h2>
-        <div id="examples" class="examples"></div>
-      </section>
+        <section>
+          <h2>Lecciones del kit</h2>
+          <div id="progress" class="progress"></div>
+          <div id="lessons" class="lessons"></div>
+        </section>
+        <section>
+          <h2>Circuitos ya armados</h2>
+          <div id="examples" class="examples"></div>
+        </section>
       </div>
     </aside>
 
     <section class="stage-col">
-    <div id="guide" class="guide" hidden></div>
-    <div class="stage">
-      <div id="status" class="status off">Placa apagada</div>
-      <svg id="workspace" viewBox="8 24 1114 466" preserveAspectRatio="xMidYMid meet" aria-label="Mesa de trabajo"></svg>
-      <div id="tooltip" class="tooltip" hidden></div>
-      <div class="zoom-bar">
-        <button id="zoom-in" class="btn btn-small" title="Acercar (rueda del mouse)">＋</button>
-        <button id="zoom-out" class="btn btn-small" title="Alejar">－</button>
-        <button id="zoom-fit" class="btn btn-small" title="Ver todo">⤢ Ver todo</button>
+      <div id="guide" class="guide" hidden></div>
+      <div class="stage">
+        <svg id="workspace" viewBox="8 24 1114 466" preserveAspectRatio="xMidYMid meet" aria-label="Mesa de trabajo"></svg>
+        <div id="callout" class="callout" role="alert" hidden></div>
+        <div id="tooltip" class="tooltip" hidden></div>
+        <div class="stage-foot">
+          <div id="status" class="status off" role="status">Apagada</div>
+          <p id="flow-note" class="flow-note" hidden>Los puntos son la corriente en movimiento</p>
+          <button id="btn-flow" class="btn btn-small" aria-pressed="true" title="Muestra u oculta los puntos de corriente"><svg class="ic"><use href="#i-flow"/></svg>Corriente</button>
+          <button id="zoom-in" class="btn btn-small btn-icon" title="Acercar (rueda del mouse)" aria-label="Acercar"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <button id="zoom-out" class="btn btn-small btn-icon" title="Alejar" aria-label="Alejar"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <button id="zoom-fit" class="btn btn-small"><svg class="ic"><use href="#i-fit"/></svg>Ver todo</button>
+        </div>
       </div>
-      <p class="stage-hint">Rueda del mouse: zoom · arrastra el fondo para moverte</p>
-    </div>
-    <div id="controls" class="controls" hidden></div>
+      <div id="controls" class="controls" hidden></div>
     </section>
 
     <section class="right">
       <div class="code-head">
-        <h2>Código</h2>
-        <span class="hint">Lenguaje Arduino (C/C++)</span>
+        <h2>El programa</h2>
+        <div class="seg"><button class="active" data-view="explain">Qué hace</button><button data-view="code">Código</button></div>
       </div>
-      <div class="editor">
+      <div id="view-explain" class="explain"></div>
+      <div id="view-code" class="editor" hidden>
         <div class="gutter" id="gutter"></div>
-        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código"></textarea>
+        <div class="code-area">
+          <pre id="code-paint" class="code-paint" aria-hidden="true"></pre>
+          <textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Código"></textarea>
+        </div>
       </div>
       <div class="tabs">
         <button class="tab active" data-tab="messages">Avisos <span id="msg-count" class="badge" hidden>0</span></button>
-        <button class="tab" data-tab="serial">Monitor serie</button>
+        <button class="tab" data-tab="serial">Mensajes de la placa</button>
       </div>
       <div class="panel" id="panel-messages"><ul id="messages" class="messages"></ul></div>
       <div class="panel" id="panel-serial" hidden>
@@ -99,23 +134,23 @@
   </main>
 
   <div id="help" class="modal" hidden>
-    <div class="modal-card" role="dialog" aria-labelledby="help-title">
-      <h2 id="help-title">⚡ ¿Cómo se usa Chispa Lab?</h2>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <h2 id="help-title">Aprende con tu kit sin miedo a quemarlo</h2>
       <ol class="steps">
-        <li><strong>¿Primera vez?</strong> Abre la Lección 1 en <strong>📘 Aprender</strong>: te guía paso a paso y revisa tus conexiones.</li>
-        <li><strong>Agrega componentes</strong> desde <strong>🧩 Piezas</strong> y arrástralos a la protoboard. Se encajan solos en los hoyos.</li>
-        <li><strong>Conecta con cables:</strong> clic en un pin de la placa o en un hoyo, y luego clic en el otro punto.</li>
-        <li><strong>Pasa el mouse</strong> por un hoyo: se iluminan los que están conectados entre sí.</li>
-        <li><strong>Escribe el código</strong> a la derecha y presiona <strong>▶ Ejecutar</strong>.</li>
-        <li><strong>Si algo se quema</strong>, en <em>Avisos</em> te explicamos por qué. Corrige y usa <strong>♻ Reemplazar dañados</strong>.</li>
+        <li><span class="step-art" data-mini="button"></span><strong>Arma</strong>Te mostramos dónde va cada pieza y cada cable, uno a la vez.</li>
+        <li><span class="step-art" data-mini="led"></span><strong>Ejecuta</strong>El programa ya viene escrito. Presiona Ejecutar y mira la corriente moverse por los cables.</li>
+        <li><span class="step-art step-art-bad"><svg viewBox="0 0 60 46"><rect x="12" y="8" width="32" height="32" rx="9" class="mark-ring"/><circle cx="44" cy="9" r="8.500" fill="#d42a1e"/><text x="44" y="12.800" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">1</text><path d="m21 17 14 14M35 17 21 31" stroke="#d42a1e" stroke-width="3.500" stroke-linecap="round"/></svg></span><strong>Corrige</strong>Si algo falla, te marcamos el lugar exacto, qué pasó y cómo se arregla.</li>
       </ol>
-      <p class="hint">Consejo: empieza con el ejemplo <em>“Error: LED sin resistencia”</em> para ver lo que le pasó al kit real, sin gastar nada.</p>
-      <button id="help-close" class="btn btn-run">¡Empezar!</button>
+      <div class="modal-actions">
+        <button id="help-lesson" class="btn btn-run">Empezar la lección 1</button>
+        <button id="help-close" class="btn">Explorar por mi cuenta</button>
+      </div>
     </div>
   </div>
 
   <script src="js/core/registry.js"></script>
   <script src="js/sim/solver.js"></script>
+  <script src="js/sim/flow.js"></script>
   <script src="js/sim/board.js"></script>
   <script src="js/sim/circuit.js"></script>
   <script src="js/sim/interpreter.js"></script>
@@ -134,6 +169,10 @@
   <script src="js/lessons.js"></script>
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/workspace.js"></script>
+  <script src="js/ui/diagnose.js"></script>
+  <script src="js/ui/builder.js"></script>
+  <script src="js/ui/explain.js"></script>
+  <script src="js/ui/flow-view.js"></script>
   <script src="js/ui/sound.js"></script>
   <script src="js/ui/guide.js"></script>
   <script src="js/main.js"></script>

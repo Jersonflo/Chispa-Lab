@@ -28,9 +28,31 @@
     }, 300);
   }
 
-  function changed() {
+  /* ---------- Deshacer ---------- */
+  const history = [];
+  let snapshot = '';
+  const takeSnapshot = () => JSON.stringify([C.state.components.map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k[0] !== '_'))), C.state.wires]);
+  function undo() {
+    if (!history.length) return;
+    const [components, wires] = JSON.parse(history.pop());
+    C.state.components = components;
+    C.state.wires = wires;
+    changed(true);
+    C.workspace.select(null);
+    C.workspace.renderAll();
+  }
+
+  function changed(isUndo) {
+    if (!isUndo && snapshot) { history.push(snapshot); if (history.length > 60) history.shift(); }
+    snapshot = takeSnapshot();
+    $('#btn-undo').disabled = !history.length;
     C.state.version++;
     C.sim.markDirty();
+    C.diagnose.circuitChanged();
+    if (C.board.fault === 'short' && !C.circuit.shortWires(C.state).length) {
+      C.board.fault = null;
+      setRunningUI(false, 'Apagada');
+    }
     userEdited = true;
     save();
   }
@@ -40,7 +62,12 @@
     C.state.wires = data.wires || [];
     C.state.code = data.code || '';
     C.state.version++;
+    history.length = 0;
+    snapshot = takeSnapshot();
+    $('#btn-undo').disabled = true;
     C.sim.live = {};
+    C.board.fault = null;
+    C.diagnose.clear();
     C.sim.markDirty();
     C.workspace.select(null);
     C.workspace.renderAll();
@@ -52,6 +79,9 @@
     try {
       const data = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (data && data.components && data.components.some((c) => c.type === 'uno') && data.components.some((c) => c.type === 'breadboard')) {
+        // Circuitos guardados con la distribución anterior: se corren junto con la protoboard
+        const bb = data.components.find((c) => c.type === 'breadboard'), dx = C.LAYOUT.bb.x - bb.x, dy = C.LAYOUT.bb.y - bb.y;
+        if (dx || dy) for (const c of data.components) Object.assign(c, c.type === 'uno' ? C.LAYOUT.uno : { x: c.x + dx, y: c.y + dy });
         setState(data);
         C.guide.set(C.lessons.find((l) => l.id === data.lesson) || null);
         return;
@@ -61,18 +91,24 @@
   }
 
   /* ---------- Paleta de componentes ---------- */
+  const GROUPS = [
+    { id: 'out', title: 'Salidas', note: 'La placa las controla' },
+    { id: 'in', title: 'Entradas', note: 'La placa las lee' },
+    { id: 'safe', title: 'Protección', note: 'Cuida a las demás' },
+  ];
   const PALETTE = [
-    { label: 'LED', note: 'Luz. Eliges el color al seleccionarlo.', type: 'led' },
-    { label: 'Resistencia', note: 'Limita la corriente. Escribes su valor.', type: 'resistor' },
-    { label: 'Pulsador', note: 'Botón: une sus dos lados al presionarlo.', type: 'button' },
-    { label: 'Potenciómetro', note: 'Perilla para dar un valor entre 0 y 5V.', type: 'potentiometer' },
-    { label: 'Zumbador', note: 'Hace sonidos.', type: 'buzzer' },
-    { label: 'Sensor de luz', note: 'Mide si hay luz u oscuridad.', type: 'photoresistor' },
-    { label: 'Temperatura', note: 'Sensor LM35: mide los grados.', type: 'lm35' },
-    { label: 'Servomotor', note: 'Motor que gira de 0 a 180 grados.', type: 'servo' },
-    { label: 'Display', note: 'Muestra un número del 0 al 9.', type: 'sevenseg' },
+    { label: 'LED', note: 'Luz. Eliges el color al seleccionarlo.', type: 'led', group: 'out' },
+    { label: 'Resistencia', note: 'Limita la corriente. Escribes su valor.', type: 'resistor', group: 'safe' },
+    { label: 'Pulsador', note: 'Botón: une sus dos lados al presionarlo.', type: 'button', group: 'in' },
+    { label: 'Potenciómetro', note: 'Perilla para dar un valor entre 0 y 5V.', type: 'potentiometer', group: 'in' },
+    { label: 'Zumbador', note: 'Hace sonidos.', type: 'buzzer', group: 'out' },
+    { label: 'Sensor de luz', note: 'Mide si hay luz u oscuridad.', type: 'photoresistor', group: 'in' },
+    { label: 'Temperatura', note: 'Sensor LM35: mide los grados.', type: 'lm35', group: 'in' },
+    { label: 'Servomotor', note: 'Motor que gira de 0 a 180 grados.', type: 'servo', group: 'out' },
+    { label: 'Display', note: 'Muestra un número del 0 al 9.', type: 'sevenseg', group: 'out' },
   ];
 
+  C.miniSvg = miniSvg;
   function miniSvg(type, props) {
     const def = C.defs[type];
     const b = def.bounds;
@@ -83,13 +119,20 @@
   function buildPalette() {
     const box = $('#palette');
     box.innerHTML = '';
+    for (const g of GROUPS) {
+      const sec = document.createElement('div');
+      sec.className = 'pal-group pal-' + g.id;
+      sec.innerHTML = `<h3>${g.title} <small>${g.note}</small></h3><div class="palette"></div>`;
+      box.appendChild(sec);
+    }
     for (const item of PALETTE) {
       const btn = document.createElement('button');
       btn.className = 'palette-item';
+      btn.dataset.type = item.type;
       btn.title = `Agregar ${item.label}. ${item.note}`;
       btn.innerHTML = miniSvg(item.type, { ...C.defs[item.type].defaultProps }) + `<strong>${C.esc(item.label)}</strong>`;
       btn.addEventListener('click', () => addComponent(item));
-      box.appendChild(btn);
+      box.querySelector(`.pal-${item.group} .palette`).appendChild(btn);
     }
   }
 
@@ -105,12 +148,13 @@
       return { x0: c.x + Math.min(p.x, q.x), x1: c.x + Math.max(p.x, q.x), y0: c.y + Math.min(p.y, q.y), y1: c.y + Math.max(p.y, q.y) };
     });
     const free = (px, py) => !others.some((o) => px + b.x < o.x1 + 6 && px + b.x + b.w > o.x0 - 6 && py + b.y < o.y1 + 4 && py + b.y + b.h > o.y0 - 4);
+    const L = C.LAYOUT.bb;
     let x = 0, y = 0, found = false;
     for (let row = 0; row < 12 && !found; row++) {
-      y = Math.round((98 - b.y - b.h) / 10) * 10 - row * 50;
-      for (x = Math.ceil((480 - b.x) / 10) * 10; x + b.x + b.w < 1110 && !found; x += 20) if (free(x, y)) { found = true; break; }
+      y = Math.round((L.y - 14 - b.y - b.h) / 10) * 10 - row * 50;
+      for (x = Math.ceil((L.x + 10 - b.x) / 10) * 10; x + b.x + b.w < L.x + 640 && !found; x += 20) if (free(x, y)) { found = true; break; }
     }
-    const comp = { id: item.type + n, type: item.type, x, y, rot: 0, props: { ...(def.defaultProps || {}) } };
+    const comp = { id: item.type + n, type: item.type, x, y, rot: 0, props: { ...(def.defaultProps || {}), ...((C.builder.wants(item.type) || {}).props || {}) } };
     C.state.components.push(comp);
     changed();
     C.workspace.renderAll();
@@ -153,7 +197,7 @@
       if (!w) { sec.hidden = true; return; }
       box.innerHTML = '<p class="prop-title">Cable</p><div class="swatches" id="sel-wire-colors"></div>';
       buildSwatches($('#sel-wire-colors'), w.color, (color) => { w.color = color; save(); C.workspace.renderWires(); showProps(sel); });
-      box.appendChild(actionRow([['🗑 Borrar cable', () => deleteSel(sel)]]));
+      box.appendChild(actionRow([['trash', 'Borrar cable', () => deleteSel(sel)]]));
       return;
     }
     const comp = C.state.components.find((c) => c.id === sel.id);
@@ -165,7 +209,7 @@
       else if (ed.kind === 'ohms') box.appendChild(ohmsEditor(comp, ed));
       else if (ed.kind === 'choice') box.appendChild(choiceEditor(comp, ed));
     }
-    box.appendChild(actionRow([['↻ Girar (R)', () => rotate(comp.id)], ['🗑 Borrar (Supr)', () => deleteSel(sel)]]));
+    box.appendChild(actionRow([['rotate', 'Girar', () => rotate(comp.id)], ['trash', 'Borrar', () => deleteSel(sel)]]));
   }
 
   function applyProp(comp, key, value) {
@@ -247,10 +291,10 @@
   function actionRow(actions) {
     const row = document.createElement('div');
     row.className = 'prop-actions';
-    for (const [label, fn] of actions) {
+    for (const [icon, label, fn] of actions) {
       const b = document.createElement('button');
       b.className = 'btn btn-small';
-      b.textContent = label;
+      b.innerHTML = C.icon(icon) + C.esc(label);
       b.addEventListener('click', fn);
       row.appendChild(b);
     }
@@ -337,20 +381,25 @@
     st.textContent = text;
     st.className = 'status ' + (kind || (on ? 'on' : 'off'));
     C.workspace.svg.classList.toggle('powered', on);
+    C.builder.render();
   }
 
   async function run() {
     if (RT.running) return;
     C.events.reset();
     C.events.clear();
+    C.diagnose.clear();
     C.serial.clear();
     C.editor.clearErrors();
     C.sound.unlock();
     C.guide.beforeRun();
+    for (const c of C.state.components) {
+      if (c.damage && c.damage.burned) C.events.emit({ level: 'warn', key: 'still-burned-' + c.id, compId: c.id, burned: true, title: `${C.defs[c.type].name}: sigue dañado`, text: 'Se dañó en una prueba anterior y ya no funciona.', tip: 'Corrige la causa y usa "Reemplazar dañados" para poner uno nuevo.' });
+    }
     C.board.reset();
     C.board.powered = true;
     C.state.code = C.editor.get();
-    setRunningUI(true, 'Placa encendida · el programa está corriendo');
+    setRunningUI(true, 'Funcionando');
     const res = await RT.start(C.state.code, { onError });
     if (res.ok && !RT.running) return; // el programa ya falló y onError lo informó
     if (!res.ok) {
@@ -358,7 +407,8 @@
       C.editor.markErrors(res.errors.map((e) => e.line));
       res.errors.slice().reverse().forEach((e) => C.events.emit({ level: 'error', title: 'Error en el código', text: e.msg, line: e.line }));
       showTab('messages');
-      setRunningUI(false, 'El código tiene errores: revisa los avisos', 'error');
+      C.editor.show('code');
+      setRunningUI(false, 'El código tiene un error: mira la línea roja', 'error');
       C.sim.markDirty();
       return;
     }
@@ -373,7 +423,7 @@
     C.board.powered = false;
     C.board.serialActive = false;
     C.sim.markDirty();
-    setRunningUI(false, text || 'Placa apagada', kind);
+    setRunningUI(false, text || 'Apagada', kind);
   }
 
   function onError(e) {
@@ -391,6 +441,7 @@
     }
     C.board.fault = null;
     C.events.reset();
+    C.diagnose.clear();
     changed();
     C.workspace.renderAll();
     C.events.emit({
@@ -400,6 +451,7 @@
   }
 
   /* ---------- Tooltip (multímetro) ---------- */
+  const energy = (v) => (v < 0.05 ? 'Sin energía (0 voltios)' : `Tiene energía: ${v.toFixed(1)} voltios`);
   function tipHtml(t) {
     const powered = C.board.powered;
     if (t.point) {
@@ -410,7 +462,7 @@
       let s = `<strong>${C.esc(pin ? pin.label : pid)}</strong>`;
       if (powered) {
         const floating = C.sim.pointFloating(t.point);
-        s += floating ? '<br><span class="tip-v">Sin conexión (flotando)</span>' : `<br><span class="tip-v">Voltaje: ${C.fmt.V(C.sim.pointVoltage(t.point))}</span>`;
+        s += floating ? '<br><span class="tip-v">No está conectado a nada</span>' : `<br><span class="tip-v">${energy(C.sim.pointVoltage(t.point))}</span>`;
       }
       if (C.workspace.wireStart) s += '<br><em>Haz clic para terminar el cable aquí</em>';
       else s += '<br><em>Clic para empezar un cable</em>';
@@ -420,7 +472,7 @@
       const w = C.state.wires.find((x) => x.id === t.wire);
       if (!w) return '';
       let s = '<strong>Cable</strong>';
-      if (powered) s += `<br><span class="tip-v">Voltaje: ${C.fmt.V(C.sim.pointVoltage(w.from))}</span>`;
+      if (powered) s += `<br><span class="tip-v">${energy(C.sim.pointVoltage(w.from))}</span>`;
       return s + '<br><em>Clic para seleccionar · Supr para borrar</em>';
     }
     if (t.comp) {
@@ -428,7 +480,7 @@
       if (!comp) return '';
       const def = C.defs[comp.type];
       const txt = def.describe ? def.describe(comp, powered ? C.sim.live[comp.id] : null) : def.name;
-      return C.esc(txt).replace(/\n/g, '<br>') + '<br><em>Arrastra para mover · R para girar</em>';
+      return `<strong>${C.esc(txt).replace(/\n/, '</strong><br>').replace(/\n/g, '<br>')}` + '<br><em>Arrastra para mover · R para girar</em>';
     }
     return '';
   }
@@ -461,19 +513,25 @@
 
   function showHelp(open) {
     $('#help').hidden = !open;
+    if (open) $('#help-close').focus();
     if (!open) try { localStorage.setItem(STORE + '-help', '1'); } catch (e) { /* nada */ }
   }
 
   /* ---------- Ciclo de dibujo ---------- */
-  let lastFrame = 0, lastSolved = -1;
+  let lastFrame = 0, lastSolved = -1, lastBroken = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0);
     lastFrame = now;
     C.controls.render(() => { C.sim.markDirty(); save(); });
-    let moved = false;
+    let moved = false, broken = 0;
     for (const comp of C.state.components) {
       const def = C.defs[comp.type];
+      if (comp.damage && (comp.damage.burned || Object.keys(comp.damage.pins || {}).length)) broken++;
       if (def.animate && def.animate(comp, C.sim.live[comp.id], dt)) moved = true;
+    }
+    if (broken !== lastBroken) {
+      lastBroken = broken;
+      $('#btn-repair').classList.toggle('btn-alert', broken > 0);
     }
     if (C.sim.dirty) C.sim.solveNow();
     // El programa también calcula el circuito al leer un pin: por eso se compara el contador.
@@ -483,8 +541,11 @@
       C.workspace.renderLive();
       C.sound.update();
       C.guide.update();
+      C.flowView.update();
       if (tipTarget) $('#tooltip').innerHTML = tipHtml(tipTarget);
     }
+    C.flowView.step(dt);
+    C.explain.mark(RT.running ? RT.line : null);
     requestAnimationFrame(frame);
   }
 
@@ -492,7 +553,15 @@
   function init() {
     C.events.init($('#messages'), $('#msg-count'));
     C.serial.init($('#serial'));
-    C.editor.init($('#code'), $('#gutter'), (code) => { C.state.code = code; userEdited = true; save(); });
+    C.explain.init($('#view-explain'), (code) => {
+      const again = RT.running;
+      C.editor.set(code);
+      C.state.code = code;
+      userEdited = true;
+      save();
+      if (again) { stop(); run(); } // el cambio se ve de una vez
+    }, (line) => C.editor.goToLine(line));
+    C.editor.init($('#code'), $('#gutter'), $('#code-paint'), (code) => { C.state.code = code; userEdited = true; save(); });
     C.workspace.init($('#workspace'), {
       onChange: () => { changed(); C.workspace.renderAll(); },
       onSelect: showProps,
@@ -501,32 +570,51 @@
       onWiring: (on) => { $('#status').dataset.wiring = on ? '1' : ''; },
       showTip, moveTip, hideTip,
     });
+    C.diagnose.init($('#callout'), { repair });
     C.events.on((ev) => {
       if (ev.burned) { setTimeout(() => C.workspace.flash(ev.compId), 0); save(); C.sim.markDirty(); }
       if (ev.action === 'short') {
         C.board.fault = 'short';
-        setTimeout(() => stop('Placa apagada por cortocircuito: corrige el circuito y vuelve a ejecutar', 'error'), 0);
+        setTimeout(() => stop('Se apagó por un cortocircuito', 'error'), 0);
       }
       if (ev.level === 'danger' || ev.level === 'error') showTab('messages');
     });
 
     buildPalette();
+    document.querySelectorAll('[data-mini]').forEach((el) => { el.innerHTML = miniSvg(el.dataset.mini, { ...C.defs[el.dataset.mini].defaultProps }); });
     refreshWireSwatches();
     buildExamples();
-    C.guide.init({ load: loadLesson, showParts: () => showSide('parts') });
+    C.guide.init({
+      load: loadLesson,
+      showParts: () => showSide('parts'),
+      wireColor: (color) => { if (C.workspace.wireColor !== color) { C.workspace.wireColor = color; refreshWireSwatches(); } },
+      doStep: () => {
+        if (!C.builder.current()) return;
+        const id = C.builder.doIt(); changed(); C.workspace.renderAll(); if (id) C.workspace.flash(id); },
+    });
     restore();
     userEdited = false;
     showSide(C.guide.lesson ? 'parts' : 'learn');
     document.querySelectorAll('.side-tab').forEach((t) => t.addEventListener('click', () => showSide(t.dataset.side)));
     $('#btn-sound').addEventListener('click', (e) => {
       C.sound.setMuted(!C.sound.muted);
-      e.currentTarget.textContent = C.sound.muted ? '🔇' : '🔊';
+      e.currentTarget.innerHTML = C.icon(C.sound.muted ? 'mute' : 'sound');
       e.currentTarget.title = C.sound.muted ? 'Activar el sonido' : 'Silenciar';
     });
 
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#help').hidden) showHelp(false); });
+    $('#help-lesson').addEventListener('click', () => { showHelp(false); C.guide.open(C.lessons[0]); });
     $('#btn-run').addEventListener('click', run);
     $('#btn-stop').addEventListener('click', () => stop());
     $('#btn-repair').addEventListener('click', repair);
+    $('#btn-undo').addEventListener('click', undo);
+    window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
+    $('#btn-flow').addEventListener('click', (e) => {
+      C.flowView.on = !C.flowView.on;
+      e.currentTarget.setAttribute('aria-pressed', C.flowView.on);
+      C.flowView.update();
+    });
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => C.editor.show(b.dataset.view)));
     $('#btn-help').addEventListener('click', () => showHelp(true));
     $('#help-close').addEventListener('click', () => showHelp(false));
     $('#help').addEventListener('click', (e) => { if (e.target.id === 'help') showHelp(false); });
@@ -537,8 +625,8 @@
     C.workspace.fit();
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
-    setRunningUI(false, 'Placa apagada · presiona ▶ Ejecutar');
-    C.events.emit({ level: 'info', title: '¡Bienvenido a Chispa Lab!', text: 'Arma el circuito, escribe el código y presiona ▶ Ejecutar. Si algo se quema, aquí te explicamos por qué.' });
+    setRunningUI(false, 'Apagada');
+    C.events.emit({ level: 'info', title: '¡Bienvenido a Chispa Lab!', text: 'Aquí aparece todo lo que pasa con tu circuito: si algo falla, te decimos dónde y cómo se arregla.' });
     let seenHelp = false;
     try { seenHelp = !!localStorage.getItem(STORE + '-help'); } catch (e) { /* nada */ }
     if (!seenHelp) showHelp(true);

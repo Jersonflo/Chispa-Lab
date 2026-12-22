@@ -116,5 +116,5 @@
     return seen;
   }
 
-  C.solver = { solve, drivenNodes };
+  C.solver = { solve, solveLinear, drivenNodes };
 })();

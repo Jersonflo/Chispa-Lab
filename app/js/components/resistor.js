@@ -33,6 +33,7 @@
     dynamic: true,
     defaultProps: { ohms: 220 },
     editable: [{ key: 'ohms', label: 'Valor', kind: 'ohms', common: COMMON, min: MIN_OHMS, max: MAX_OHMS }],
+    flowPath: () => [[0, 0], [80, 0]],
     bounds: { x: -2, y: -22, w: 84, h: 32 },
     pins() {
       return [
@@ -45,7 +46,7 @@
       const burned = comp.damage && comp.damage.burned;
       const hot = !burned && live && live.power > P_MAX * 0.6;
       let s = C.legPath('M0 0 H20') + C.legPath('M60 0 H80');
-      s += `<path d="${BODY}" fill="${burned ? '#3a302b' : hot ? 'url(#res-hot)' : 'url(#res-body)'}"/>`;
+      s += `<path d="${BODY}" filter="url(#drop-sm)" fill="${burned ? '#3a302b' : hot ? 'url(#res-hot)' : 'url(#res-body)'}"/>`;
       if (!burned) {
         const [d1, d2, m] = bands(ohms);
         s += `<rect x="23" y="-8.5" width="3.6" height="17" fill="${BAND[d1]}"/>`;
@@ -53,7 +54,7 @@
         s += `<rect x="41.5" y="-6" width="3.6" height="12" fill="${multColor(m)}"/>`;
         s += `<rect x="54" y="-8.5" width="3.6" height="17" fill="${GOLD}"/>`;
       }
-      s += `<path d="${BODY}" fill="url(#cyl-shade)" stroke="rgba(0,0,0,.28)" stroke-width=".7"/>`;
+      s += `<path d="${BODY}" fill="url(#cyl-shade)" stroke="#6e5528" stroke-opacity=".55" stroke-width=".6"/><path d="M23 -6.200 H29.500 M35 -4 H45 M51 -6.200 H57" stroke="#fff" stroke-opacity=".55" stroke-width="1.300" stroke-linecap="round"/>`;
       if (burned) s += C.smoke(40, -14);
       // Valor escrito (siempre derecho, aunque la resistencia esté girada)
       s += `<text x="40" y="-13" class="part-value" transform="rotate(${-(comp.rot || 0)} 40 -15)">${C.fmt.ohms(ohms)}</text>`;
@@ -73,7 +74,8 @@
         events.push({
           level: 'danger', key: 'res-burn-' + comp.id, compId: comp.id, burned: true,
           title: `¡Se quemó la resistencia de ${C.fmt.ohms(ohms)}!`,
-          text: `Tuvo que disipar ${C.fmt.W(power)} y solo aguanta 0.25 W. Se calentó hasta quemarse.`,
+          text: 'Pasó tanta corriente que se calentó hasta quemarse.',
+          data: `Recibió ${C.fmt.W(power)}. Aguanta 250 mW.`,
           tip: 'Una resistencia muy pequeña conectada entre 5V y GND se recalienta. Usa un valor más grande.',
         });
         return { burned: true };

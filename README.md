@@ -19,6 +19,13 @@ Abre `app/index.html` con doble clic en Chrome, Edge o Firefox. No necesita inst
 - **Controles en vivo:** mientras corre el programa se puede girar la perilla y cambiar la luz o la temperatura.
 - `tone`, `noTone` y la librería `Servo`. Varios códigos originales del kit corren sin cambios.
 
+- **El error se ve en el circuito:** cada aviso tiene un número que aparece sobre la pieza, el pin o el cable que falla, con un globo que dice qué pasó y cómo se arregla. En un cortocircuito marca el cable culpable.
+- **Armado guiado:** cada lección se arma como un manual, una pieza o un cable a la vez. Una silueta muestra dónde va; "Hazlo por mí" pone ese paso.
+- **La corriente se ve:** unos puntos avanzan por los cables, por dentro de la protoboard y por las piezas, según la corriente calculada. Van más rápido si pasa más corriente y en rojo si es demasiada.
+- **El programa en palabras:** el panel "Qué hace" explica el código línea por línea, marca dónde va y deja cambiar los tiempos sin tocar el código.
+- **Deshacer** con el botón o Ctrl+Z.
+- **Diseño nuevo:** colores neutros, y placa, protoboard y piezas redibujadas.
+
 ### Base (Fase 1)
 
 - Placa UNO, protoboard de 30 columnas, cables de colores, LED (6 colores a elegir), resistencia (escribes su valor; muestra sus bandas de colores).
@@ -38,10 +45,15 @@ app/
   js/core/registry.js        registro de componentes ("fichas")
   js/sim/solver.js           cálculo eléctrico (voltajes y corrientes)
   js/sim/circuit.js          arma el circuito y revisa daños
+  js/sim/flow.js             reparte la corriente entre los cables para dibujarla
   js/sim/board.js            estado de los pines de la placa
   js/sim/interpreter.js      ejecuta el código Arduino
   js/components/*.js         una ficha por componente
-  js/ui/                     mesa de trabajo, editor y avisos
+  js/ui/                     mesa de trabajo, editor, avisos y guía
+  js/ui/diagnose.js          marca sobre el circuito dónde está el error
+  js/ui/builder.js           armado guiado, un paso a la vez
+  js/ui/explain.js           explica el programa en español sencillo
+  js/ui/flow-view.js         dibuja la corriente en movimiento
   js/examples.js             ejemplos listos
   js/lessons.js              lecciones guiadas y revisor de conexiones
 tests/run-tests.js           pruebas automáticas
@@ -50,6 +62,8 @@ tests/run-tests.js           pruebas automáticas
 **Agregar un componente nuevo:** crear un archivo en `app/js/components/` con su dibujo, sus pines, su comportamiento eléctrico (`stamp`) y sus límites de daño (`evaluate`), y agregarlo en `index.html` y en la lista `PALETTE` de `main.js`. Los existentes sirven de modelo.
 
 **Pruebas:** `node tests/run-tests.js`
+
+**Servidor local (opcional, para desarrollo):** `node tools/servidor.js` y abrir http://localhost:5317
 
 ## Contenido del kit
 

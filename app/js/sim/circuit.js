@@ -72,16 +72,18 @@
       const def = C.defs[comp.type];
       if (!def || !def.stamp) continue;
       const prefix = comp.id + ':';
+      let last = []; // patas del elemento que se está armando (las usa flow.js)
       const ctx = {
         board,
         pwmLow: lowPin,
         node(pinId) {
+          last = [last[last.length - 1], prefix + pinId];
           const n = net.pointNet.get(prefix + pinId);
           return n === undefined ? nodeCount++ : nodeOfNet(n);
         },
-        R(a, b, ohms, tag) { elements.push({ kind: 'R', a, b, g: 1 / ohms, tag: prefix + tag }); },
-        S(a, volts, ohms, tag) { elements.push({ kind: 'S', a, g: 1 / ohms, v: volts, tag: prefix + tag }); },
-        D(a, b, vf, ron, tag) { elements.push({ kind: 'D', a, b, vf, ron, tag: prefix + tag }); },
+        R(a, b, ohms, tag) { elements.push({ kind: 'R', a, b, pins: last, g: 1 / ohms, tag: prefix + tag }); },
+        S(a, volts, ohms, tag) { elements.push({ kind: 'S', a, pins: [last[1]], g: 1 / ohms, v: volts, tag: prefix + tag }); },
+        D(a, b, vf, ron, tag) { elements.push({ kind: 'D', a, b, pins: last, vf, ron, tag: prefix + tag }); },
       };
       def.stamp(comp, ctx);
     }
@@ -91,6 +93,7 @@
     for (const e of elements) currents.set(e.tag, sol.current(e));
     return {
       currents,
+      elements,
       netV(n) {
         if (n === undefined || n === net.groundNet) return 0;
         return compact.has(n) ? sol.v[compact.get(n)] : 0;
@@ -188,6 +191,8 @@
         this.live[comp.id] = def.evaluate(comp, apiFor(comp), events) || {};
       }
       this.dirty = false;
+      // Primero la pieza (donde se ve la causa) y después la placa
+      events.sort((a, b) => (a.compId === 'uno') - (b.compId === 'uno'));
       if (events.length && C.events) events.forEach((ev) => C.events.emit(ev));
       return false;
     },
@@ -211,6 +216,12 @@
       return this.last.netFloating(net.pointNet.get(pointId));
     },
 
+    /* Tramos por donde pasa corriente ahora mismo (para animarla). */
+    flow() {
+      if (!C.board.powered || !this.last) return [];
+      return C.flow.compute(C.state, this.ensureNet(), this.last);
+    },
+
     /* Puntos conectados eléctricamente con pointId (para resaltarlos). */
     connectedPoints(pointId) {
       const net = this.ensureNet();
@@ -222,5 +233,21 @@
     },
   };
 
-  C.circuit = { buildNetlist, stampAndSolve };
+  /* Cables responsables de un corto directo entre 5V y GND: si al quitar uno
+   * se separan, ese cable hace parte del problema. Los que alimentan los rieles
+   * (5V → riel, GND → riel) son normales, así que se culpa a los demás. */
+  function shortWires(state) {
+    const joined = (st) => { const n = buildNetlist(st); return n.pointNet.get('uno:5V') === n.groundNet; };
+    if (!joined(state)) return [];
+    const guilty = state.wires.filter((w) => !joined({ ...state, wires: state.wires.filter((x) => x !== w) }));
+    const feeds = (w) => {
+      const ends = [w.from, w.to];
+      return (ends.includes('uno:5V') && ends.some((e) => /^bb:[tb]p\d/.test(e))) ||
+        (ends.some((e) => e.startsWith('uno:GND')) && ends.some((e) => /^bb:[tb]n\d/.test(e)));
+    };
+    const odd = guilty.filter((w) => !feeds(w));
+    return (odd.length ? odd : guilty).map((w) => w.id);
+  }
+
+  C.circuit = { buildNetlist, stampAndSolve, shortWires };
 })();

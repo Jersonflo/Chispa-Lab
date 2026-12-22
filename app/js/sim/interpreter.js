@@ -399,8 +399,8 @@
         if (p.mode === 'OUTPUT') return p.value;
         const r = C.sim.readPin(pin);
         if (r.floating) {
-          rt.warn('float-' + pin, `El pin ${C.PIN.label(pin)} está "flotando"`,
-            'No está conectado firmemente ni a 5V ni a GND, así que lee valores al azar. Agrega una resistencia de 10 kΩ a GND (pull-down) o usa INPUT_PULLUP.');
+          rt.warn('float-' + pin, `El pin ${C.PIN.label(pin)} quedó suelto`,
+            'No está unido ni a 5V ni a GND, así que lee valores al azar. Ponle una resistencia de 10 kΩ hacia GND.', 'uno:' + C.PIN.id(pin));
           return Math.random() < 0.5 ? 0 : 1;
         }
         return r.voltage > 2.5 ? 1 : 0;
@@ -410,7 +410,7 @@
         if (typeof pin !== 'number' || pin < 14 || pin > 19) throw new ChispaError(`analogRead(${pin}): solo funciona con los pines A0 a A5.`);
         const r = C.sim.readPin(pin);
         if (r.floating) {
-          rt.warn('afloat-' + pin, `La entrada ${C.PIN.label(pin)} no está conectada`, 'Lee valores al azar. Conéctala a un sensor o potenciómetro.');
+          rt.warn('afloat-' + pin, `La entrada ${C.PIN.label(pin)} no está conectada`, 'Lee valores al azar. Conéctala a un sensor o a la perilla.', 'uno:' + C.PIN.id(pin));
           return Math.floor(Math.random() * 1024);
         }
         return Math.max(0, Math.min(1023, Math.round((r.voltage / 5) * 1023)));
@@ -429,7 +429,10 @@
         } else { p.pwm = v; p.value = v > 0 ? 1 : 0; }
         changed();
       },
-      delay(ms) { return rt.sleep(Math.max(0, Number(ms) || 0)); },
+      delay(ms) {
+        if (ms >= 60) rt.line = errorLine(new Error()); // la explicación resalta dónde va el programa
+        return rt.sleep(Math.max(0, Number(ms) || 0));
+      },
       delayMicroseconds(us) { return rt.sleep(Math.max(0, Number(us) || 0) / 1000); },
       millis() { return Math.floor(performance.now() - rt.t0); },
       micros() { return Math.floor((performance.now() - rt.t0) * 1000); },
@@ -583,22 +586,24 @@
 
     stop() {
       this.running = false;
+      this.line = null;
       for (const e of this.pending) { clearTimeout(e.t); e.reject(STOP); }
       this.pending.clear();
       for (const t of this.toneTimers.values()) clearTimeout(t);
       this.toneTimers.clear();
     },
 
-    warn(key, title, text) {
+    warn(key, title, text, point) {
       if (this.warned.has(key)) return;
       this.warned.add(key);
-      if (C.events) C.events.emit({ level: 'warn', key: 'code-' + key, title, text });
+      if (C.events) C.events.emit({ level: 'warn', key: 'code-' + key, title, text, point });
     },
 
     burnedPin(pin) {
       const uno = C.state.components.find((c) => c.type === 'uno');
       const burned = uno && uno.damage && uno.damage.pins && uno.damage.pins[pin];
-      if (burned) this.warn('deadpin-' + pin, `El pin ${C.PIN.label(pin)} está dañado`, 'Se quemó antes y ya no responde. Usa "Reemplazar dañados" o cambia de pin.');
+      const justNow = C.events && C.events.seen && C.events.seen.has('pin-burn-' + pin); // ya se avisó en esta ejecución
+      if (burned && !justNow) this.warn('deadpin-' + pin, `El pin ${C.PIN.label(pin)} está dañado`, 'Se quemó antes y ya no responde. Usa "Reemplazar dañados" o cambia de pin.', 'uno:' + C.PIN.id(pin));
       return !!burned;
     },
   };

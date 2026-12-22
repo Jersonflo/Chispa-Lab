@@ -25,12 +25,14 @@
       for (const [x, color] of [[0, '#7a4a21'], [20, '#d63a2f'], [40, '#f07c1a']]) {
         s += `<path d="M${x} -12 C${x} -24 ${14 + x * 0.3} -22 ${14 + x * 0.3} -36" stroke="${color}" stroke-width="4" fill="none"/>`;
       }
-      s += C.legPath('M0 0 V-6') + C.legPath('M20 0 V-6') + C.legPath('M40 0 V-6') + `<rect x="-7" y="-16" width="54" height="11" rx="2" fill="#1d1f23"/>`;
-      s += `<rect x="-30" y="-72" width="100" height="26" rx="3" fill="${burned ? '#2d2a29' : '#245fa8'}"/><circle cx="-23" cy="-59" r="3.5" fill="#f3f0e9"/><circle cx="63" cy="-59" r="3.5" fill="#f3f0e9"/>`;
-      s += `<rect x="-15" y="-86" width="70" height="52" rx="5" fill="${burned ? '#3a3533' : 'url(#servo-body)'}" stroke="#173f73"/>`;
-      s += `<circle cx="2" cy="-60" r="17" fill="#1b4f91" stroke="#173f73"/>`;
-      s += `<g transform="rotate(${(-a).toFixed(1)} 2 -60)"><path d="M2 -67 L38 -63.5 A3.5 3.5 0 0 1 38 -56.5 L2 -53 A7 7 0 0 1 2 -67 Z" fill="#fafafa" stroke="#aeb5bd"/><circle cx="36" cy="-60" r="1.4" fill="#8b929a"/></g>`;
-      s += `<circle cx="2" cy="-60" r="3.4" fill="url(#metal)" stroke="#6f767e"/><text x="36" y="-39" class="servo-deg">${Math.round(a)}°</text>`;
+      s += C.legPath('M0 0 V-6') + C.legPath('M20 0 V-6') + C.legPath('M40 0 V-6') + `<g filter="url(#drop-sm)"><rect x="-7" y="-17" width="54" height="13" rx="2" fill="url(#plastic)"/></g><path d="M10 -16 V-5 M30 -16 V-5" stroke="#0b0d0e"/>`;
+      const skin = burned ? '#3a3533' : 'url(#servo-body)';
+      s += `<g filter="url(#drop-sm)"><rect x="-32" y="-74" width="104" height="26" rx="4" fill="${skin}"/><rect x="-16" y="-88" width="72" height="54" rx="5" fill="${skin}"/></g>`;
+      for (const x of [-24, 64]) s += `<circle cx="${x}" cy="-61" r="4.600" fill="#123c74"/><circle cx="${x}" cy="-61" r="3.500" fill="#dfe4e5"/>`;
+      s += `<path d="M-13 -86.500 H53" stroke="#fff" stroke-opacity=".45" stroke-width="1.400" stroke-linecap="round"/><rect x="25" y="-80" width="27" height="38" rx="2" fill="#f4f6f7"/><rect x="25" y="-80" width="27" height="9" rx="2" fill="#20262b"/><text x="38.500" y="-73.300" font-size="5.500" font-weight="700" text-anchor="middle" fill="#fff">SERVO</text><text x="39" y="-54" class="servo-deg">${Math.round(a)}°</text>`;
+      s += `<circle cx="2" cy="-61" r="17.500" fill="#174b8d"/><circle cx="2" cy="-61" r="15" fill="url(#servo-body)"/><circle cx="2" cy="-61" r="15" fill="none" stroke="#fff" stroke-opacity=".25"/>`;
+      s += `<g transform="rotate(${(-a).toFixed(1)} 2 -61)"><path d="M2 -69 L38 -65 A4 4 0 0 1 38 -57 L2 -53 A8 8 0 0 1 2 -69 Z" fill="#fbfcfc" stroke="#aab3b8" stroke-width=".9" filter="url(#drop-sm)"/><path d="M4 -66 L36 -62.800" stroke="#fff" stroke-width="1.500"/>` + [17, 24, 31, 37].map((x) => `<circle cx="${x}" cy="-61" r="1.300" fill="#8b949a"/>`).join('') + '</g>';
+      s += `<circle cx="2" cy="-61" r="4.400" fill="url(#steel-top)" stroke="#6f787e" stroke-width=".7"/><path d="M-.5 -63.500 L4.500 -58.500 M4.500 -63.500 L-.5 -58.500" stroke="#4e575d" stroke-width="1.200"/>`;
       if (burned) s += C.smoke(20, -90);
       return s;
     },

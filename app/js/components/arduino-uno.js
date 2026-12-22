@@ -48,72 +48,82 @@
 
   const SOURCES = { '5V': [5, 0.1], '3V3': [3.3, 1], VIN: [4.6, 1], IOREF: [5, 1], RESET: [5, 10000] };
 
+  const EDGE = 'M9 0 H386 L395 9 V84 L400 90 V216 L395 222 V241 Q395 250 386 250 H9 Q0 250 0 241 V9 Q0 0 9 0 Z';
+
+  /* Pistas de cobre: del chip a los pines, con dobleces de 45° como en una placa real. */
+  function traces() {
+    let up = '', down = '';
+    TOP.slice(2).forEach(([, x], i) => {
+      const cx = 335.6 - (13 - i) * 11.6, dx = cx - x;
+      up += `M${x} 56 V62 L${cx.toFixed(1)} ${(62 + Math.abs(dx)).toFixed(1)} V134`;
+    });
+    BOTTOM.slice(7).forEach(([, x], i) => {
+      const cx = 270 + i * 11.6 - 6, dx = Math.abs(cx - x);
+      down += `M${cx.toFixed(1)} 186 V${(206 - dx * 0.5).toFixed(1)} L${x} ${(206 + dx * 0.2).toFixed(1)}`;
+    });
+    return `<path d="${up}${down}M60 178 V198 H150 V212M96 168 H118 V198M30 100 V130 H52 V150" stroke="#3aa3b6" stroke-opacity=".38" stroke-width="1.7" fill="none" stroke-linejoin="round"/>`;
+  }
+
   function render(comp) {
     const b = C.board;
     const dmg = (comp.damage && comp.damage.pins) || {};
     const lOn = b.isHigh(13) && !dmg[13];
     const on = b.powered;
-    const fs = (t) => (t.length > 3 ? 6 : 8);
+    const fs = (t) => (t.length > 3 ? 6 : t === 'GND' ? 7.8 : 10);
     let s = '';
-    // Conector USB (metálico) y jack de alimentación
-    s += `<rect x="-18" y="38" width="62" height="56" rx="3" fill="url(#metal)" stroke="#858c94"/>`;
-    s += `<rect x="-12" y="46" width="14" height="40" rx="2" fill="#9aa1a9" opacity=".6"/>`;
-    s += `<rect x="-14" y="156" width="56" height="52" rx="5" fill="url(#jack)"/><circle cx="2" cy="182" r="9" fill="#0c0d0f" stroke="#3d4046"/><circle cx="2" cy="182" r="3" fill="#8f969e"/>`;
-    // Placa
-    s += `<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="url(#board)" stroke="#0b4a54" stroke-width="2" filter="url(#drop)"/>`;
-    s += `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="7" fill="none" stroke="#ffffff" stroke-opacity=".12"/>`;
-    for (const [x, y] of [[16, 236], [388, 236], [388, 62], [36, 112]]) {
-      s += `<circle cx="${x}" cy="${y}" r="6" fill="#f3f0e9" stroke="#d9b45a" stroke-width="2.2"/>`;
+    // Tarjeta: canto oscuro, cara brillante y borde claro
+    s += `<g filter="url(#drop)"><path d="${EDGE}" transform="translate(0 4)" fill="#04323e"/><path d="${EDGE}" fill="url(#board)"/></g>`;
+    s += `<path d="${EDGE}" fill="none" stroke="#8fe0ee" stroke-opacity=".28" stroke-width="1.2"/>` + traces();
+    for (const [x, y] of [[20, 236], [384, 232], [386, 62], [40, 112]]) {
+      if (y === 232) continue;
+      s += `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#cfeef4" stroke-opacity=".5" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="6.2" fill="url(#gold)"/><circle cx="${x}" cy="${y}" r="4.2" fill="#dfe4e5"/><path d="M${x - 4.2} ${y} A4.2 4.2 0 0 1 ${x + 4.2} ${y}" fill="#9aa3a7"/>`;
     }
-    // Pistas decorativas
-    s += `<path d="M110 48 C140 70 160 100 175 140 M150 48 C170 80 200 100 220 130 M300 48 C300 80 290 100 290 130 M340 196 C330 210 300 214 280 220" stroke="#5fb3bf" stroke-opacity=".25" stroke-width="2" fill="none"/>`;
+    // USB metálico
+    s += `<g filter="url(#drop-sm)"><rect x="-22" y="40" width="66" height="54" rx="2.5" fill="url(#steel)"/></g><rect x="-22" y="40" width="7" height="54" rx="2" fill="#7e888e"/><path d="M-10 53 H36 M-10 81 H36" stroke="#7f888e" stroke-width="1"/><path d="M-10 54.200 H36 M-10 82.200 H36" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="60" width="16" height="5" rx="1" fill="#6f787e"/><rect x="2" y="70" width="16" height="5" rx="1" fill="#6f787e"/><rect x="44" y="48" width="3" height="6" fill="url(#gold)"/><rect x="44" y="80" width="3" height="6" fill="url(#gold)"/>`;
+    // Entrada de corriente (jack)
+    s += `<g filter="url(#drop-sm)"><rect x="-16" y="158" width="62" height="50" rx="4" fill="url(#jack)"/></g><rect x="-16" y="158" width="13" height="50" rx="4" fill="#0c0e10"/><path d="M-2 158 V208" stroke="#565d63" stroke-width="1"/><path d="M4 166 H42" stroke="#fff" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/>`;
     // Regletas de pines
-    s += `<rect x="58" y="6" width="${W - 62}" height="24" rx="3" fill="#17181b"/>`;
-    s += `<rect x="98" y="${BOT_Y - 12}" width="${W - 102}" height="24" rx="3" fill="#17181b"/>`;
-    s += `<rect x="225" y="8" width="2" height="20" fill="#14707e"/><rect x="255" y="${BOT_Y - 10}" width="2" height="20" fill="#14707e"/>`;
-    // ICSP
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) s += `<rect x="${352 + j * 9}" y="${118 + i * 9}" width="6" height="6" rx="1" fill="#17181b" stroke="#c9a24a" stroke-width=".8"/>`;
-    s += `<text x="361" y="152" class="pin-text" font-size="6">ICSP</text>`;
-    // Chip principal
-    s += `<rect x="175" y="138" width="168" height="44" rx="3" fill="url(#chip)" filter="url(#drop-sm)"/>`;
-    for (let i = 0; i < 14; i++) {
-      s += `<rect x="${180 + i * 11.6}" y="132" width="5" height="6" fill="url(#metal)"/>`;
-      s += `<rect x="${180 + i * 11.6}" y="182" width="5" height="6" fill="url(#metal)"/>`;
-    }
-    s += `<circle cx="184" cy="160" r="3" fill="#0f1012"/><text x="262" y="164" class="chip-text">ATMEGA328P</text>`;
-    // Cristal, condensadores y regulador
-    s += `<rect x="128" y="148" width="30" height="13" rx="6.5" fill="url(#metal)" stroke="#7d848c"/><text x="143" y="157.5" class="chip-text" font-size="6" fill="#555">16.000</text>`;
-    s += `<circle cx="84" cy="128" r="9" fill="url(#metal)" stroke="#7d848c"/><circle cx="84" cy="128" r="5" fill="none" stroke="#7d848c"/>`;
-    s += `<circle cx="106" cy="128" r="9" fill="url(#metal)" stroke="#7d848c"/><circle cx="106" cy="128" r="5" fill="none" stroke="#7d848c"/>`;
-    s += `<rect x="62" y="150" width="34" height="22" rx="2" fill="url(#chip)"/><rect x="66" y="172" width="26" height="6" fill="url(#metal)"/>`;
+    const strip = (x, y, w) => `<g filter="url(#drop-sm)"><rect x="${x}" y="${y}" width="${w}" height="22" rx="1.500" fill="#1a1d20"/></g><path d="M${x + 1} ${y + 1} H${x + w - 1}" stroke="#5a6167" stroke-width="1"/>`;
+    s += strip(59, 7, 162) + strip(229, 7, 162) + strip(99, BOT_Y - 11, 142) + strip(259, BOT_Y - 11, 122);
+    // Conector ICSP
+    s += `<rect x="350" y="114" width="21" height="32" rx="1.500" fill="none" stroke="#dff3f7" stroke-opacity=".8" stroke-width=".8"/>`;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) s += `<rect x="${352 + j * 9}" y="${117 + i * 9.500}" width="8" height="8" rx="1" fill="#15181a"/><circle cx="${356 + j * 9}" cy="${121 + i * 9.500}" r="1.900" fill="url(#gold)"/>`;
+    s += `<text x="360.500" y="155" class="pin-text" font-size="6">ICSP</text>`;
+    // Chip principal sobre su base
+    s += `<g filter="url(#drop-sm)">`;
+    for (let i = 0; i < 14; i++) s += `<path d="M${182.300 + i * 11.6} 133 h5 v9 h-5z M${182.300 + i * 11.6} 179 h5 v9 h-5z" fill="url(#steel)"/>`;
+    s += `<rect x="176" y="139" width="168" height="43" rx="2" fill="url(#chip)"/></g><rect x="176" y="139" width="168" height="43" rx="2" fill="none" stroke="#6b7278" stroke-opacity=".5" stroke-width=".7"/>`;
+    s += `<path d="M176 154 A6.500 6.500 0 0 1 176 167 Z" fill="#0d0f11"/><circle cx="186" cy="174" r="2.200" fill="#0d0f11"/><text x="264" y="159" class="chip-text">ATMEGA328P</text><text x="264" y="171" class="chip-text" font-size="6.500" opacity=".7">CEREBRO DE LA PLACA</text>`;
+    // Chip del USB
+    for (let i = 0; i < 6; i++) s += `<path d="M${108.500 + i * 4} 73 v31 M103 ${78.500 + i * 4} h31" stroke="#c3cace" stroke-width="1.300"/>`;
+    s += `<rect x="106" y="76" width="25" height="25" rx="1.500" fill="url(#chip)"/><circle cx="110.500" cy="80.500" r="1.300" fill="#0b0d0e"/>`;
+    // Condensadores, cristal y regulador
+    for (const x of [84, 108]) s += `<g filter="url(#drop-sm)"><rect x="${x - 10}" y="119" width="20" height="20" rx="3" fill="#15181a"/><circle cx="${x}" cy="129" r="9.300" fill="url(#steel-top)"/></g><path d="M${x + 3.500} 120.500 A9.300 9.300 0 0 1 ${x + 3.500} 137.500 Z" fill="#23282c"/><text x="${x - 3}" y="131.500" font-size="5.500" text-anchor="middle" fill="#4b5359" font-weight="700">47</text>`;
+    s += `<g filter="url(#drop-sm)"><rect x="126" y="147" width="36" height="14" rx="7" fill="url(#steel)"/></g><rect x="129.500" y="149.500" width="29" height="9" rx="4.500" fill="none" stroke="#8b949a" stroke-width=".7"/><text x="144" y="156.500" font-size="5.500" text-anchor="middle" fill="#535c62" font-weight="600">16.000</text>`;
+    s += `<g filter="url(#drop-sm)"><rect x="62" y="148" width="36" height="8" rx="1" fill="url(#steel)"/><rect x="62" y="154" width="36" height="21" rx="1.500" fill="url(#chip)"/><path d="M66 175 h5 v7 h-5z M77.500 175 h5 v7 h-5z M89 175 h5 v7 h-5z" fill="url(#steel)"/></g>`;
+    // Piezas diminutas (dan escala)
+    for (const [x, y, c] of [[140, 84, '#c9a46a'], [140, 92, '#c9a46a'], [152, 176, '#2a2e32'], [122, 176, '#c9a46a'], [64, 98, '#2a2e32'], [76, 98, '#c9a46a']]) s += `<rect x="${x}" y="${y}" width="9" height="4.600" rx=".6" fill="${c}"/><path d="M${x} ${y} h2 v4.600 h-2z M${x + 7} ${y} h2 v4.600 h-2z" fill="#dfe4e6"/>`;
     // Rótulos
-    s += `<text x="252" y="96" class="board-title">UNO</text><text x="252" y="112" class="board-sub">R3 · compatible · 5 V</text>`;
-    for (const [, x, t] of TOP) s += `<text x="${x}" y="${TOP_Y + 22}" class="pin-text" font-size="${fs(t)}">${t}</text>`;
-    for (const [, x, t] of BOTTOM) s += `<text x="${x}" y="${BOT_Y - 16}" class="pin-text" font-size="${fs(t)}">${t}</text>`;
-    s += `<text x="${W - 80}" y="${BOT_Y - 28}" class="pin-label-group">ENTRADAS ANALÓGICAS</text>`;
-    s += `<text x="165" y="${BOT_Y - 28}" class="pin-label-group">ALIMENTACIÓN</text>`;
-    s += `<text x="${W - 110}" y="${TOP_Y + 34}" class="pin-label-group">DIGITALES (~ = PWM)</text>`;
-    // LEDs de la placa
+    s += `<text x="262" y="97" class="board-title">UNO</text><text x="262" y="111" class="board-sub">R3 compatible</text>`;
+    for (const [, x, t] of TOP) s += `<text x="${x}" y="${TOP_Y + 22.500}" class="pin-text" font-size="${fs(t)}">${t}</text>`;
+    for (const [, x, t] of BOTTOM) s += `<text x="${x}" y="${BOT_Y - 15}" class="pin-text" font-size="${fs(t)}">${t}</text>`;
+    // Luces de la placa
     const led = (x, y, color, lit, label) =>
-      `<rect x="${x}" y="${y}" width="10" height="6" rx="1.5" fill="${lit ? color : '#2f4a4f'}" stroke="rgba(0,0,0,.3)" ${lit ? 'filter="url(#glow)"' : ''}/>` +
-      `<text x="${x + 18}" y="${y + 6}" class="pin-text" font-size="7" text-anchor="start">${label}</text>`;
-    s += led(60, 52, '#ffb300', lOn, 'L');
-    s += led(60, 66, '#ffb300', on && b.serialActive, 'TX');
-    s += led(60, 80, '#ffb300', false, 'RX');
-    s += led(330, 92, '#5cff6b', on, 'ON');
-    // Botón reset
-    s += `<rect x="20" y="10" width="24" height="24" rx="3" fill="url(#metal)" stroke="#7d848c"/><circle cx="32" cy="22" r="7.5" fill="url(#btn-cap)"/><text x="32" y="44" class="pin-text" font-size="6">RESET</text>`;
+      (lit ? `<circle cx="${x + 5}" cy="${y + 3}" r="11" fill="${color}" opacity=".35" filter="url(#soft)"/>` : '') +
+      `<rect x="${x}" y="${y}" width="11" height="6" rx="1" fill="#e9edee"/><rect x="${x + 2.200}" y="${y}" width="6.600" height="6" fill="${lit ? color : '#b9c8b0'}"/>` +
+      `<text x="${x + 15}" y="${y + 6}" class="pin-text" font-size="7" style="text-anchor:start">${label}</text>`;
+    s += led(58, 54, '#ffb300', lOn, 'L') + led(58, 67, '#ffb300', on && b.serialActive, 'TX') + led(58, 80, '#ffb300', false, 'RX') + led(328, 92, '#4be066', on, 'ON');
+    // Botón de reinicio
+    s += `<g filter="url(#drop-sm)"><rect x="17" y="8" width="26" height="24" rx="2.500" fill="url(#steel)"/></g><circle cx="30" cy="20" r="7.600" fill="url(#btn-cap)" stroke="#6d1a12" stroke-width=".6"/><text x="30" y="40" class="pin-text" font-size="6">RESET</text>`;
     // Pines dañados
     for (const n of Object.keys(dmg)) {
       const id = C.PIN.id(Number(n));
       const p = TOP.find((t) => t[0] === id) || BOTTOM.find((t) => t[0] === id);
       if (!p) continue;
       const y = TOP.includes(p) ? TOP_Y : BOT_Y;
-      s += `<g class="burn-mark"><circle cx="${p[1]}" cy="${y}" r="9" fill="rgba(40,30,25,.65)"/><text x="${p[1]}" y="${y + 4}" class="burn-x">✕</text></g>`;
+      s += `<g class="burn-mark"><circle cx="${p[1]}" cy="${y}" r="10" fill="#1c1310" opacity=".8" filter="url(#soft)"/><text x="${p[1]}" y="${y + 4}" class="burn-x">✕</text></g>`;
     }
-    if (b.fault === 'short') {
-      s += `<rect x="120" y="60" width="200" height="34" rx="6" fill="rgba(180,30,30,.9)"/><text x="220" y="82" class="fault-text">APAGADA POR CORTOCIRCUITO</text>`;
-    }
+    if (b.fault === 'short') s += `<rect x="142" y="80" width="190" height="34" rx="8" fill="#b3261e"/><text x="237" y="101" class="fault-text">SE APAGÓ PARA PROTEGERSE</text>`;
     return s;
   }
 
@@ -124,7 +134,7 @@
     staticPins: true,
     dynamic: true,
     pinShape: 'header',
-    bounds: { x: -16, y: 0, w: W + 16, h: H },
+    bounds: { x: -22, y: 0, w: W + 22, h: H + 4 },
     pins() {
       const out = [];
       for (const [id, x] of TOP) out.push({ id, x, y: TOP_Y, label: pinLabel(id) });
@@ -164,17 +174,18 @@
         if (i > 0.04) {
           dmg[n] = true;
           events.push({
-            level: 'danger', key: 'pin-burn-' + n, compId: comp.id, burned: true,
+            level: 'danger', key: 'pin-burn-' + n, compId: comp.id, point: 'uno:' + C.PIN.id(n), burned: true,
             title: `¡Se dañó el pin ${name} de la placa!`,
-            text: `Salieron ${C.fmt.mA(i)} por el pin y cada pin aguanta máximo 40 mA (lo seguro es 20 mA). ` +
-              `Pasa cuando el pin se conecta directo a GND, a 5V o a un LED sin resistencia.`,
-            tip: 'En la vida real ese pin ya no funcionaría. Usa siempre una resistencia en serie.',
+            text: 'Salió demasiada corriente porque nada la frenaba. En la vida real ese pin ya no serviría más.',
+            data: `Pasaron ${C.fmt.mA(i)}. Un pin aguanta 40 mA.`,
+            tip: 'Pon siempre una resistencia en el camino.',
           });
         } else if (i > 0.02) {
           events.push({
-            level: 'warn', key: 'pin-high-' + n, compId: comp.id,
+            level: 'warn', key: 'pin-high-' + n, compId: comp.id, point: 'uno:' + C.PIN.id(n),
             title: `El pin ${name} está trabajando al límite`,
-            text: `Está entregando ${C.fmt.mA(i)}. Lo recomendado es máximo 20 mA por pin.`,
+            text: 'Funciona, pero está haciendo más esfuerzo del recomendado.',
+            data: `Pasan ${C.fmt.mA(i)}. Lo recomendado son 20 mA.`,
             tip: 'Usa una resistencia más grande (por ejemplo 220 Ω o 1 kΩ).',
           });
         }
@@ -182,15 +193,14 @@
       const i5 = r.current('5V');
       if (i5 > 0.9) {
         events.push({
-          level: 'danger', key: 'short-5v', compId: comp.id, action: 'short',
+          level: 'danger', key: 'short-5v', compId: comp.id, point: 'uno:5V', action: 'short',
           title: '¡Cortocircuito! La placa se apagó',
-          text: `Por el pin 5V salieron ${(i5).toFixed(1)} A: está conectado directo a GND (o casi) sin nada en medio. ` +
-            'La placa tiene un fusible que corta la corriente del USB para protegerse.',
+          text: 'La energía (5V) quedó unida directo con el regreso (GND). La placa se apagó sola para protegerse.',
           tip: 'Revisa que ningún cable una 5V con GND, ni el riel + con el riel −.',
         });
       } else if (i5 > 0.45) {
         events.push({
-          level: 'warn', key: 'high-5v', compId: comp.id,
+          level: 'warn', key: 'high-5v', compId: comp.id, point: 'uno:5V',
           title: 'El pin 5V está entregando mucha corriente',
           text: `Salen ${C.fmt.mA(i5)}. Por USB la placa da máximo unos 500 mA.`,
         });
@@ -198,13 +208,13 @@
       const i33 = r.current('3V3');
       if (i33 > 0.15) {
         events.push({
-          level: 'danger', key: 'short-3v3', compId: comp.id,
+          level: 'danger', key: 'short-3v3', compId: comp.id, point: 'uno:3V3',
           title: 'El pin 3.3V está sobrecargado',
           text: `Salen ${C.fmt.mA(i33)} y el pin 3.3V aguanta unos 150 mA. Puede estar en cortocircuito con GND.`,
         });
       }
       if (Math.abs(r.current('RESET')) > 0.0004) {
-        events.push({ level: 'info', key: 'reset-gnd', compId: comp.id, title: 'RESET está conectado a GND', text: 'En una placa real esto la mantiene reiniciada y el programa no corre.' });
+        events.push({ level: 'info', key: 'reset-gnd', compId: comp.id, point: 'uno:RESET', title: 'RESET está conectado a GND', text: 'En una placa real esto la mantiene reiniciada y el programa no corre.' });
       }
       return {};
     },

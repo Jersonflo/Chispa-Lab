@@ -49,21 +49,22 @@
       return g;
     },
     render() {
-      let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="9" fill="url(#bb-base)" stroke="#d2cabb" stroke-width="1.5" filter="url(#drop)"/>`;
-      s += `<rect x="6" y="4" width="${W - 12}" height="60" rx="5" fill="#f6f2ea" stroke="#e7e1d5"/>`;
-      s += `<rect x="6" y="${H - 64}" width="${W - 12}" height="60" rx="5" fill="#f6f2ea" stroke="#e7e1d5"/>`;
-      s += `<rect x="6" y="178" width="${W - 12}" height="12" rx="3" fill="url(#bb-gap)"/>`;
-      const line = (y, color) => `<line x1="${X0 - 8}" y1="${y}" x2="${X0 + (COLS - 1) * P + 8}" y2="${y}" stroke="${color}" stroke-width="2"/>`;
-      s += line(10, '#2f6fd6') + line(58, '#d63a2f') + line(310, '#d63a2f') + line(358, '#2f6fd6');
-      const sign = (y, t, color) => `<text x="12" y="${y + 4}" class="bb-sign" fill="${color}">${t}</text><text x="${W - 12}" y="${y + 4}" class="bb-sign" fill="${color}">${t}</text>`;
-      s += sign(24, '−', '#2f6fd6') + sign(44, '+', '#d63a2f') + sign(324, '+', '#d63a2f') + sign(344, '−', '#2f6fd6');
+      let s = `<g filter="url(#drop)"><rect x="0" y="5" width="${W}" height="${H}" rx="9" fill="#b9c1c4"/><rect x="0" y="0" width="${W}" height="${H}" rx="9" fill="url(#bb-base)"/></g>`;
+      s += `<rect x=".6" y=".6" width="${W - 1.200}" height="${H - 1.200}" rx="8.500" fill="none" stroke="#fff" stroke-width="1.200"/><path d="M0 68 H${W} M0 ${H - 68} H${W}" stroke="#d3d9db"/><path d="M0 69 H${W} M0 ${H - 67} H${W}" stroke="#fff"/>`;
+      s += `<rect x="0" y="177" width="${W}" height="14" fill="url(#bb-gap)"/>`;
+      // Los hoyos que están unidos por dentro comparten fondo gris
+      for (let c = 0; c < COLS; c++) s += `<rect x="${X0 + c * P - 7}" y="77" width="14" height="94" rx="5" fill="#e9edee"/><rect x="${X0 + c * P - 7}" y="197" width="14" height="94" rx="5" fill="#e9edee"/>`;
+      const rail = (y, bg, color, ly) => `<rect x="${X0 - 10}" y="${y - 8}" width="${(COLS - 1) * P + 20}" height="16" rx="5" fill="${bg}"/><path d="M${X0 - 10} ${ly} H${X0 + (COLS - 1) * P + 10}" stroke="${color}" stroke-width="2.200" stroke-linecap="round"/>`;
+      s += rail(24, '#e6eef9', '#2f6fd0', 10) + rail(44, '#fae9e7', '#d23b2e', 58) + rail(324, '#fae9e7', '#d23b2e', 310) + rail(344, '#e6eef9', '#2f6fd0', 358);
+      const sign = (y, t, color) => `<text x="10" y="${y + 5}" class="bb-sign" fill="${color}">${t}</text><text x="${W - 10}" y="${y + 5}" class="bb-sign" fill="${color}">${t}</text>`;
+      s += sign(24, '−', '#2f6fd0') + sign(44, '+', '#d23b2e') + sign(324, '+', '#d23b2e') + sign(344, '−', '#2f6fd0');
       for (let c = 0; c < COLS; c++) {
         const x = X0 + c * P;
-        s += `<text x="${x}" y="72" class="bb-num">${c + 1}</text><text x="${x}" y="301" class="bb-num">${c + 1}</text>`;
+        s += `<text x="${x}" y="75.500" class="bb-num">${c + 1}</text><text x="${x}" y="299" class="bb-num">${c + 1}</text>`;
       }
       for (const [row, y] of ROWS) {
         if (row.length > 1) continue;
-        s += `<text x="12" y="${y + 3}" class="bb-letter">${row}</text><text x="${W - 12}" y="${y + 3}" class="bb-letter">${row}</text>`;
+        s += `<text x="12" y="${y + 3.500}" class="bb-letter">${row}</text><text x="${W - 12}" y="${y + 3.500}" class="bb-letter">${row}</text>`;
       }
       return s;
     },

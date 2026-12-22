@@ -51,6 +51,9 @@
     W(w) { return w >= 1 ? w.toFixed(2) + ' W' : (w * 1000).toFixed(0) + ' mW'; },
   };
 
+  /* Ícono del juego definido al inicio de index.html. */
+  C.icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
   C.esc = function (s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   };

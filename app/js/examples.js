@@ -3,7 +3,7 @@
   'use strict';
   const C = window.Chispa;
 
-  const L = (C.LAYOUT = { uno: { x: 30, y: 150 }, bb: { x: 470, y: 110 }, width: 1130, height: 500 });
+  const L = (C.LAYOUT = { bb: { x: 40, y: 60 }, uno: { x: 120, y: 482 } });
 
   function hole(row, col) {
     const p = C.BB.local(row, col);
@@ -23,13 +23,13 @@
   // Circuito básico: pin → resistencia → LED → GND
   function ledCircuit(pin, withResistor) {
     const comps = [];
-    const ws = [[`uno:${pin}`, 'bb:a5', '#f2b705'], ['uno:GND_T', 'bb:tn1', '#222'], ['bb:a10', 'bb:tn10', '#222']];
+    const ws = [[`uno:${pin}`, 'bb:j9', '#f2b705'], ['uno:GND_T', 'bb:bn7', '#222'], ['bb:j14', 'bb:bn14', '#222']];
     if (withResistor) {
-      comps.push(part('r1', 'resistor', hole('e', 5), { ohms: 220 }));
-      comps.push(part('led1', 'led', hole('d', 9), { color: 'red' }));
+      comps.push(part('r1', 'resistor', hole('i', 9), { ohms: 220 }));
+      comps.push(part('led1', 'led', hole('g', 13), { color: 'red' }));
     } else {
-      comps.push(part('led1', 'led', hole('d', 5), { color: 'red' }));
-      ws[2] = ['bb:a6', 'bb:tn6', '#222'];
+      comps.push(part('led1', 'led', hole('g', 9), { color: 'red' }));
+      ws[2] = ['bb:j10', 'bb:bn10', '#222'];
     }
     return { comps, ws };
   }
@@ -54,7 +54,7 @@ void loop() {
       id: 'blink',
       title: 'LED que parpadea',
       level: 'Básico',
-      description: 'Pin 13 → resistencia de 220 Ω → LED → GND. Así se conecta un LED sin dañarlo.',
+      description: 'La forma correcta de conectar un LED sin dañarlo.',
       build() {
         const { comps, ws } = ledCircuit('D13', true);
         return { components: base().concat(comps), wires: wires(ws), code: BLINK };
@@ -74,12 +74,12 @@ void loop() {
       id: 'button',
       title: 'Botón que enciende un LED',
       level: 'Básico',
-      description: 'Al presionar el botón, el pin 2 lee 5 V y el programa enciende el LED. La resistencia de 10 kΩ evita que el pin quede "flotando".',
+      description: 'La luz se prende solo mientras presionas el botón.',
       build() {
         const { comps, ws } = ledCircuit('D13', true);
         comps.push(part('btn1', 'button', hole('e', 20)));
-        comps.push(part('r2', 'resistor', hole('d', 20), { ohms: 10000 }));
-        ws.push(['uno:D2', 'bb:a20', '#2f80ed'], ['bb:a24', 'bb:tn24', '#222'], ['bb:j22', 'bb:bp22', '#d63a2f'], ['uno:5V', 'bb:bp1', '#d63a2f']);
+        comps.push(part('r2', 'resistor', hole('h', 20), { ohms: 10000 }));
+        ws.push(['uno:D2', 'bb:j20', '#2f80ed'], ['bb:j24', 'bb:bn24', '#222'], ['bb:j22', 'bb:bp22', '#d63a2f'], ['uno:5V', 'bb:bp30', '#d63a2f']);
         const code = `// El LED se enciende mientras presionas el botón
 const int boton = 2;
 const int led = 13;
@@ -103,9 +103,9 @@ void loop() {
     },
     {
       id: 'fade',
-      title: 'LED que se enciende suave (PWM)',
+      title: 'LED que se enciende suave',
       level: 'Intermedio',
-      description: 'El pin 9 tiene PWM (~): puede entregar "medio voltaje" para variar el brillo con analogWrite.',
+      description: 'La luz sube y baja de brillo poco a poco.',
       build() {
         const { comps, ws } = ledCircuit('D9', true);
         const code = `// Brillo que sube y baja con PWM

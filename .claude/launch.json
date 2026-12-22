@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "chispa-lab",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5317", "--directory", "app"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/servidor.js"],
       "port": 5317
     }
   ]

@@ -4,10 +4,10 @@
 const path = require('path');
 global.window = global;
 const app = (f) => require(path.join(__dirname, '..', 'app', 'js', f));
-['core/registry.js', 'sim/solver.js', 'sim/board.js', 'sim/circuit.js', 'sim/interpreter.js',
+['core/registry.js', 'sim/solver.js', 'sim/flow.js', 'sim/board.js', 'sim/circuit.js', 'sim/interpreter.js',
   'components/arduino-uno.js', 'components/breadboard.js', 'components/led.js', 'components/resistor.js',
   'components/button.js', 'components/potentiometer.js', 'components/buzzer.js', 'components/photoresistor.js',
-  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js'].forEach(app);
+  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js', 'ui/builder.js'].forEach(app);
 const C = global.Chispa;
 
 let failed = 0, passed = 0;
@@ -97,6 +97,32 @@ function power(pinModes) {
     assert(events.some((e) => e.key.startsWith('led-reverse')), 'debería avisar que está al revés');
   });
 
+  await test('El corto señala el cable culpable y no los que alimentan los rieles', () => {
+    load('blink');
+    const w = (id, from, to) => ({ id, from, to, color: '#222' });
+    C.state.wires = [w('gnd', 'uno:GND_T', 'bb:tn1'), w('v5', 'uno:5V', 'bb:tp1')];
+    assert(C.circuit.shortWires(C.state).length === 0, 'sin corto no debe culpar a nadie');
+    C.state.wires.push(w('malo', 'bb:tp10', 'bb:tn10'));
+    assert(C.circuit.shortWires(C.state).join() === 'malo', 'debe culpar solo al cable que une los rieles');
+    C.state.wires = [w('directo', 'uno:5V', 'uno:GND_1')];
+    assert(C.circuit.shortWires(C.state).join() === 'directo');
+  });
+  await test('Pin quemado: el aviso dice en qué pin fue', () => {
+    load('no-resistor');
+    power([[13, 'OUTPUT', 1]]);
+    assert(events.some((e) => e.point === 'uno:D13' && e.burned), 'falta la ubicación del pin');
+  });
+  await test('Corriente: sale del pin 13, recorre los cables y vuelve por GND', () => {
+    load('blink');
+    power([[13, 'OUTPUT', 1]]);
+    const f = C.sim.flow(), i = C.sim.live.led1.current;
+    const wire = (a, b) => f.find((s) => s.kind === 'wire' && s.a === a && s.b === b).i;
+    near(wire('uno:D13', 'bb:j9'), i, 1e-5, 'cable del pin');
+    near(wire('uno:GND_T', 'bb:bn7'), -i, 1e-5, 'cable de GND (va hacia la placa)');
+    assert(f.some((s) => s.kind === 'strip' && Math.abs(Math.abs(s.i) - i) < 1e-5), 'también pasa por dentro de la protoboard');
+    power([[13, 'OUTPUT', 0]]);
+    assert(C.sim.flow().every((s) => Math.abs(s.i) < 1e-5), 'apagado no hay corriente');
+  });
   console.log('Intérprete');
   const I = C.interpreter;
   await test('Los 4 ejemplos compilan sin errores', () => {
@@ -181,7 +207,7 @@ void loop() { delay(1000); }
   });
   await test('Potenciómetro con el centro a GND se quema al girarlo al máximo', () => {
     solution('l-pot');
-    C.state.wires.push({ id: 'x', from: 'bb:i16', to: 'bb:bn20' });
+    C.state.wires.push({ id: 'x', from: 'bb:i23', to: 'bb:bn20' });
     byType('potentiometer').props.pos = 100;
     power([]);
     assert(byType('potentiometer').damage, 'debería quemarse');
@@ -198,7 +224,7 @@ void loop() { delay(1000); }
     power([]);
     near(C.sim.readPin(14).voltage, 0.25, 0.01, 'señal');
     solution('l-temp');
-    for (const w of C.state.wires) { if (w.to === 'bb:bp15') w.to = 'bb:bn15'; else if (w.to === 'bb:bn17') w.to = 'bb:bp17'; }
+    for (const w of C.state.wires) { if (w.to === 'bb:bp20') w.to = 'bb:bn20'; else if (w.to === 'bb:bn22') w.to = 'bb:bp22'; }
     power([]);
     assert(byType('lm35').damage, 'debería quemarse');
   });
@@ -240,6 +266,20 @@ void loop() { delay(1000); }
       await runCode(l.code, 300);
       assert(!C.state.components.some((c) => c.damage && c.damage.burned), 'algo se quemó');
       assert(!events.some((e) => e.level !== 'info'), JSON.stringify(events));
+    });
+    await test(`"${l.title}": el armado guiado, paso a paso, llega a la solución`, () => {
+      const start = C.lessonStart(l);
+      setup(start.components, start.wires);
+      C.builder.set(l);
+      const total = C.builder.status().total;
+      for (let k = 0; k < total; k++) {
+        const s = C.builder.status();
+        assert(s.i === k, `paso ${k + 1}: quedó en ${s.i + 1}`);
+        C.builder.doIt();
+        C.state.version = Math.random(); C.sim.markDirty();
+      }
+      assert(!C.builder.current(), 'debería haber terminado');
+      assert(!C.lessonStatus(l, {}).wiringHint, C.lessonStatus(l, {}).wiringHint);
     });
     await test(`"${l.title}": quitar cualquier cable o pieza se detecta`, () => {
       const total = solution(l.id);

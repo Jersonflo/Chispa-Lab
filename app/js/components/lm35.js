@@ -8,7 +8,7 @@
     name: 'Sensor de temperatura',
     dynamic: true,
     defaultProps: { temp: 25 },
-    control: { key: 'temp', label: 'Temperatura', icon: '🌡', min: 2, max: 100, step: 1, unit: '°C' },
+    control: { key: 'temp', label: 'Temperatura', icon: 'thermo', min: 2, max: 100, step: 1, unit: '°C' },
     bounds: { x: -6, y: -46, w: 52, h: 48 },
     help: 'LM35. Mirando la cara plana (la del texto): 5V a la izquierda, señal en el centro, GND a la derecha. ¡Al revés se quema!',
     pins() {
@@ -21,8 +21,8 @@
     render(comp) {
       const burned = comp.damage && comp.damage.burned;
       let s = C.legPath('M0 0 L10 -12 V-16') + C.legPath('M20 0 V-16') + C.legPath('M40 0 L30 -12 V-16');
-      s += `<path d="M0 -15 V-34 Q0 -44 20 -44 Q40 -44 40 -34 V-15 Z" fill="${burned ? '#4a2f24' : 'url(#chip)'}" stroke="#0b0c0e"/>`;
-      s += `<rect x="3" y="-35" width="34" height="18" rx="1.5" fill="#2a2d32"/><text x="20" y="-23" class="lm-text">LM35</text>`;
+      s += `<g filter="url(#drop-sm)"><path d="M-1 -14 V-33 Q-1 -46 20 -46 Q41 -46 41 -33 V-14 Z" fill="${burned ? '#4a2f24' : 'url(#plastic)'}"/></g>`;
+      s += `<path d="M2.500 -15.500 V-34 Q2.500 -36 4.500 -36 H35.500 Q37.500 -36 37.500 -34 V-15.500 Z" fill="${burned ? '#33201a' : '#282d31'}" stroke="#fff" stroke-opacity=".12" stroke-width=".8"/><path d="M5 -40 Q11 -43.500 20 -43.500" stroke="#fff" stroke-opacity=".3" stroke-width="1.600" fill="none" stroke-linecap="round"/><text x="20" y="-25" class="lm-text">LM35</text><text x="20" y="-18" class="lm-text" font-size="5" opacity=".7">TEMP</text>`;
       if (burned) s += C.smoke(20, -48);
       return s;
     },
