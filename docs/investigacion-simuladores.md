@@ -36,8 +36,8 @@ Lo que proponemos para la Fase 2, en orden:
 |---|---|---|
 | 1 🟡 | **Lecciones guiadas del kit SainSmart** (listas 9). Las prácticas del kit, con pasos y un revisor que dice "falta el cable de GND" antes de ejecutar. | Ningún simulador sigue el kit que el estudiante tiene en la mano. |
 | 2 ✅ | **Más componentes del kit:** potenciómetro, zumbador (con sonido), fotorresistencia, sensor de temperatura, servo, display de 7 segmentos y pulsador de 4 patas. | Cubre las prácticas reales del kit. |
-| 3 | **"Ver la corriente":** puntitos animados que muestran por dónde va la electricidad, y más rápidos cuanta más corriente hay. | Falstad y EveryCircuit lo hacen en diagramas; aquí se vería sobre la protoboard y la placa reales. |
-| 4 | **Proyectos para emprendedores:** alarma de puerta, semáforo, riego automático, contador de clientes, termómetro de nevera. Cada uno con una lista de compras y su costo aproximado. | Une lo que se aprende con un problema real del negocio. |
+| 3 ✅ | **"Ver la corriente":** puntitos animados que muestran por dónde va la electricidad, y más rápidos cuanta más corriente hay. | Falstad y EveryCircuit lo hacen en diagramas; aquí se vería sobre la protoboard y la placa reales. |
+| 4 ✅ | **Proyectos para emprendedores:** termómetro de nevera, contador de clientes y letrero que se prende solo. Cada uno con su lista de piezas y consejos para instalarlo de verdad. Sin precios, porque cambian según el lugar. | Une lo que se aprende con un problema real del negocio. |
 | 5 | **Pasar del simulador a la mesa real:** una guía para armarlo de verdad, con la lista de piezas y una revisión antes de conectar la placa al computador. | El objetivo final es no quemar nada en la vida real. |
 | 6 | **Guardar y compartir un circuito** como archivo o enlace, sin cuenta. | Permite que el profesor revise el trabajo de cada estudiante. |
 | 7 | **Funcionar 100 % offline e instalable** (PWA), y además publicarlo en GitHub Pages. | Completa la promesa de "sin internet". |

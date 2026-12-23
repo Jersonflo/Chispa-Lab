@@ -50,17 +50,26 @@
         else if (act === 'solution') hooks.load(C.lessonSolution(this.lesson), this.lesson);
         else if (act === 'restart') hooks.load(C.lessonStart(this.lesson), this.lesson);
         else if (act === 'next') this.open(C.lessons[C.lessons.indexOf(this.lesson) + 1]);
+        else if (act === 'sheet') this.showSheet(this.lesson);
+      });
+      $('#sheet').addEventListener('click', (e) => {
+        if (e.target.id === 'sheet' || e.target.closest('[data-close]')) this.closeSheet();
+        else if (e.target.closest('[data-start]')) { this.closeSheet(); this.open(this.sheetOf); }
       });
     },
 
     renderList() {
-      const box = $('#lessons');
-      box.innerHTML = '';
       const total = C.lessons.length, ok = C.lessons.filter((l) => this.done.has(l.id)).length;
       $('#progress').innerHTML = `<span><b>${ok}</b> de ${total} lecciones listas</span><i><b style="width:${(100 * ok) / total}%"></b></i>`;
+      this.fillList($('#lessons'), C.lessons, (l) => this.open(l));
+      this.fillList($('#projects'), C.projects, (l) => this.showSheet(l));
+    },
+
+    fillList(box, list, onPick) {
+      box.innerHTML = '';
       let level = '';
-      C.lessons.forEach((l, i) => {
-        if (l.level !== level) {
+      list.forEach((l, i) => {
+        if (l.level && l.level !== level) {
           level = l.level;
           const h = document.createElement('h3');
           h.textContent = level;
@@ -69,10 +78,33 @@
         const b = document.createElement('button');
         const done = this.done.has(l.id);
         b.className = 'lesson' + (done ? ' done' : '') + (this.lesson === l ? ' active' : '');
-        b.innerHTML = `<span class="lesson-num">${done ? C.icon('check') : i + 1}</span><span class="lesson-txt"><strong>${C.esc(l.title)}</strong><small>${C.esc(l.goal)}</small></span><span class="lesson-face">${C.miniSvg(FACE[l.id] || 'led', { ...C.defs[FACE[l.id] || 'led'].defaultProps, ...FACE_PROPS[l.id] })}</span>`;
-        b.addEventListener('click', () => this.open(l));
+        b.innerHTML = `<span class="lesson-num">${done ? C.icon('check') : i + 1}</span><span class="lesson-txt"><strong>${C.esc(l.title)}</strong><small>${C.esc(l.goal)}</small></span><span class="lesson-face">${C.miniSvg(l.face || FACE[l.id], { ...C.defs[l.face || FACE[l.id]].defaultProps, ...FACE_PROPS[l.id] })}</span>`;
+        b.addEventListener('click', () => onPick(l));
         box.appendChild(b);
       });
+    },
+
+    /* ---------- Ficha: para qué sirve, qué piezas pide y cómo instalarlo ---------- */
+    showSheet(l) {
+      this.sheetOf = l;
+      this.sheetBack = document.activeElement;
+      const active = this.lesson === l;
+      const items = C.partsList(l).map((p) => `<li>${p.type === 'wire' ? '<svg class="mini" viewBox="0 0 60 40"><path d="M8 30 C16 2 44 2 52 30" fill="none" stroke="#2f80ed" stroke-width="5" stroke-linecap="round"/></svg>' : C.miniSvg(p.type, { ...C.defs[p.type].defaultProps, ...p.props })}<b>${p.n}</b><span>${C.esc(p.name)}</span></li>`).join('');
+      const card = $('#sheet .sheet');
+      card.innerHTML = `<h2 id="sheet-title">${C.esc(l.title)}</h2>` +
+        (l.problem ? `<div class="sheet-why"><div><h3>El problema</h3><p>${C.esc(l.problem)}</p></div><div><h3>Qué hace</h3><p>${C.esc(l.does)}</p></div></div>` : '') +
+        `<h3>Piezas que necesitas</h3><ul class="sheet-parts">${items}</ul>` +
+        (l.real ? `<h3>Para instalarlo de verdad</h3><dl class="sheet-real">${l.real.map(([t, d]) => `<div><dt>${C.esc(t)}</dt><dd>${C.esc(d)}</dd></div>`).join('')}</dl>` : '') +
+        `<div class="modal-actions">${active ? '<button class="btn btn-run" data-close>Volver al circuito</button>' : '<button class="btn btn-run" data-start>Armarlo en el simulador</button><button class="btn" data-close>Cerrar</button>'}</div>`;
+      $('#sheet').hidden = false;
+      $('#sheet').scrollTop = 0;
+      card.querySelector('.modal-actions .btn').focus({ preventScroll: true });
+    },
+
+    closeSheet() {
+      if ($('#sheet').hidden) return;
+      $('#sheet').hidden = true;
+      if (this.sheetBack && this.sheetBack.isConnected) this.sheetBack.focus();
     },
 
     open(lesson) {
@@ -104,7 +136,7 @@
         this.done.add(l.id);
         try { localStorage.setItem(DONE_KEY, JSON.stringify([...this.done])); } catch (e) { /* nada */ }
         this.renderList();
-        C.events.emit({ level: 'ok', title: `¡Lección completada: ${l.title}!`, text: 'Reto: ' + l.challenge });
+        C.events.emit({ level: 'ok', title: `¡${l.project ? 'Proyecto terminado' : 'Lección completada'}: ${l.title}!`, text: 'Reto: ' + l.challenge });
       }
       const n = C.lessons.indexOf(l) + 1;
       // Mientras se arma: un paso del armado guiado. Después: los pasos con el programa corriendo.
@@ -128,8 +160,8 @@
         why = b.step.why;
         how = b.step.kind === 'wire' ? 'Haz clic en el 1 y luego en el 2.' : b.step.loose ? 'Arrastra la pieza hasta la silueta.' : 'Haz clic en la pieza resaltada en Piezas y arrástrala hasta la silueta.';
       } else { title = step.text; why = step.why || ''; how = st.steps[st.current] === 'Presiona ▶ Ejecutar.' ? '' : st.steps[st.current]; if (C.board.powered && how) { title = how; how = ''; } }
-      const next = st.done && C.lessons[n] ? '<button class="btn btn-run" data-act="next">Siguiente lección</button>' : '';
-      const html = `<div class="guide-top"><span>Lección ${n} · ${C.esc(l.title)}</span><span class="guide-links">${st.wiringHint ? '<button data-act="solution">Armar todo</button>' : ''}<button data-act="restart">Empezar de nuevo</button><button data-act="exit">Salir de la lección</button></span><span class="guide-count">${st.done ? 'Terminada' : `Paso ${now + 1} de ${total}`}</span></div>` +
+      const next = l.project ? (st.done ? '<button class="btn btn-run" data-act="sheet">Cómo instalarlo de verdad</button>' : '') : st.done && C.lessons[n] ? '<button class="btn btn-run" data-act="next">Siguiente lección</button>' : '';
+      const html = `<div class="guide-top"><span>${l.project ? 'Proyecto' : `Lección ${n}`} · ${C.esc(l.title)}</span><span class="guide-links"><button data-act="sheet">Lista de piezas</button>${st.wiringHint ? '<button data-act="solution">Armar todo</button>' : ''}<button data-act="restart">Empezar de nuevo</button><button data-act="exit">Salir</button></span><span class="guide-count">${st.done ? 'Terminada' : `Paso ${now + 1} de ${total}`}</span></div>` +
         `<div class="guide-bar"><i style="width:${(100 * now) / total}%"></i></div>` +
         `<div class="guide-main"><div class="guide-body"><h2>${C.esc(title)}</h2>${alert ? `<p class="guide-alert">${C.esc(alert)}</p>` : ''}` +
         `<p>${how ? `<b>${C.esc(how)}</b> ` : ''}${C.esc(why)}</p></div>` +

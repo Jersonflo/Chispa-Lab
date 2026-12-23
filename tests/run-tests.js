@@ -7,7 +7,7 @@ const app = (f) => require(path.join(__dirname, '..', 'app', 'js', f));
 ['core/registry.js', 'sim/solver.js', 'sim/flow.js', 'sim/board.js', 'sim/circuit.js', 'sim/interpreter.js',
   'components/arduino-uno.js', 'components/breadboard.js', 'components/led.js', 'components/resistor.js',
   'components/button.js', 'components/potentiometer.js', 'components/buzzer.js', 'components/photoresistor.js',
-  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js', 'ui/builder.js'].forEach(app);
+  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js', 'projects.js', 'ui/builder.js'].forEach(app);
 const C = global.Chispa;
 
 let failed = 0, passed = 0;
@@ -194,7 +194,7 @@ void loop() { delay(1000); }
     C.state = { components, wires, code: '', version: Math.random() };
     C.board.reset(); C.sim.live = {}; events.length = 0;
   };
-  const solution = (id) => { const d = C.lessonSolution(C.lessons.find((l) => l.id === id)); setup(d.components, d.wires); return d; };
+  const solution = (id) => { const d = C.lessonSolution(C.findLesson(id)); setup(d.components, d.wires); return d; };
   const byType = (t) => C.state.components.find((c) => c.type === t);
   await test('Potenciómetro: el centro va de 0 a 5 V', () => {
     solution('l-pot');
@@ -255,7 +255,7 @@ void loop() { delay(1000); }
     assert(!err, JSON.stringify(err));
     return seen;
   };
-  for (const l of C.lessons) {
+  for (const l of C.lessons.concat(C.projects)) {
     await test(`"${l.title}": la solución pasa y nada se daña`, async () => {
       const start = C.lessonStart(l);
       setup(start.components, start.wires);
@@ -295,6 +295,52 @@ void loop() { delay(1000); }
       }
     });
   }
+  console.log('Proyectos');
+  // Mismo código, con las esperas largas acortadas para no demorar la prueba
+  const fast = (id) => C.findLesson(id).code.replace('delay(1000);                 //', 'delay(20); //').replace('delay(200)', 'delay(10)');
+  const led = (color) => C.sim.live[C.state.components.find((c) => c.type === 'led' && c.props.color === color).id].brightness > 0.05;
+  const during = async (id, fn) => {
+    solution(id);
+    let err = null;
+    C.board.powered = true;
+    const r = await I.runtime.start(fast(id), { onError: (e) => { err = e; } });
+    assert(r.ok, JSON.stringify(r.errors));
+    const wait = async (ms) => { await new Promise((ok) => setTimeout(ok, ms)); C.sim.markDirty(); C.sim.solveNow(); };
+    try { await fn(wait); } finally { I.runtime.stop(); }
+    assert(!err, JSON.stringify(err));
+  };
+  await test('Nevera: la puerta abierta un momento no suena; sin frío sí, y se calla sola', () => during('p-fridge', async (wait) => {
+    const t = byType('lm35').props;
+    const sound = () => !!C.sim.live.buzzer1.sound;
+    await wait(60); assert(led('green') && !led('red') && !sound(), 'a 4 °C debe estar en verde');
+    t.temp = 12; await wait(50); assert(!sound(), 'sonó demasiado pronto');
+    t.temp = 4; await wait(80);
+    t.temp = 12; await wait(400); assert(sound() && led('red') && !led('green'), 'debería sonar');
+    t.temp = 4; await wait(80); assert(!sound() && led('green'), 'debería callarse');
+  }));
+  await test('Contador: suma una vez por pulsación y en el 10 suena y vuelve a 0', () => during('p-counter', async (wait) => {
+    const shown = () => Object.keys(C.sim.live.sevenseg1.br).sort().join('');
+    const press = async () => { byType('button')._pressed = true; await wait(130); byType('button')._pressed = false; await wait(130); };
+    await wait(60); assert(shown() === 'abcdef', 'empieza en 0: ' + shown());
+    await press(); assert(shown() === 'bc', 'un cliente: ' + shown());
+    for (let k = 0; k < 8; k++) await press();
+    assert(shown() === 'abcdfg', 'nueve clientes: ' + shown());
+    await press(); assert(C.sim.live.buzzer1.sound && shown() === 'abcdef', 'el décimo suena y vuelve a 0: ' + shown());
+    await wait(1000); assert(!C.sim.live.buzzer1.sound, 'debería callarse');
+  }));
+  await test('Letrero: prende de noche, no titila en el límite y obedece la perilla', () => during('p-sign', async (wait) => {
+    const s = byType('photoresistor').props;
+    await wait(60); assert(!led('white'), 'de día apagado');
+    s.light = 20; await wait(60); assert(led('white'), 'de noche prendido');
+    s.light = 49; await wait(60); assert(led('white'), 'apenas sobre el límite no debe apagarse');
+    s.light = 80; await wait(60); assert(!led('white'), 'al aclarar se apaga');
+    byType('potentiometer').props.pos = 100; await wait(60); assert(led('white'), 'con la perilla al máximo prende antes');
+  }));
+  await test('La lista de piezas sale completa', () => {
+    const p = C.partsList(C.findLesson('p-counter'));
+    const n = (name) => (p.find((x) => x.name === name) || {}).n;
+    assert(n('Resistencia de 220 Ω') === 7 && n('Pulsador') === 1 && n('Placa UNO con su cable USB') === 1, JSON.stringify(p));
+  });
   await test('Zumbador suena con la frecuencia de tone()', async () => {
     solution('l-buzzer');
     const seen = await runCode('void setup() { tone(8, 440); }\nvoid loop() { delay(10); }\n', 60);

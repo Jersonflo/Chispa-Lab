@@ -6,6 +6,9 @@
   const NS = 'http://www.w3.org/2000/svg';
   const MIN = 6e-5; // menos de esto no se dibuja
   const GAP = 16;
+  // Una pieza o un pin aguantan poco. Los cables de 5V y GND juntan la corriente de todas: ahí es normal que pase más.
+  const isPin = (pt) => /^uno:[DA]\d/.test(pt);
+  const tooMuch = (s) => Math.abs(s.i) > (s.kind === 'wire' || s.kind === 'strip' ? (isPin(s.a) || isPin(s.b) ? 0.03 : 0.2) : 0.03);
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const speed = (i) => Math.min(130, 14 + 30 * Math.log10(Math.abs(i) / 5e-5)); // más corriente, más rápido
@@ -50,7 +53,7 @@
         }
         seen.add(key);
         it.v = Math.sign(s.i) * speed(s.i);
-        it.g.setAttribute('class', Math.abs(s.i) > 0.03 ? 'flow hot' : 'flow');
+        it.g.setAttribute('class', tooMuch(s) ? 'flow hot' : 'flow');
       }
       for (const [key, it] of this.items) if (!seen.has(key)) { it.g.remove(); this.items.delete(key); }
       document.querySelector('#flow-note').hidden = !this.items.size;

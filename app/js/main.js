@@ -83,7 +83,7 @@
         const bb = data.components.find((c) => c.type === 'breadboard'), dx = C.LAYOUT.bb.x - bb.x, dy = C.LAYOUT.bb.y - bb.y;
         if (dx || dy) for (const c of data.components) Object.assign(c, c.type === 'uno' ? C.LAYOUT.uno : { x: c.x + dx, y: c.y + dy });
         setState(data);
-        C.guide.set(C.lessons.find((l) => l.id === data.lesson) || null);
+        C.guide.set(C.findLesson(data.lesson));
         return;
       }
     } catch (e) { /* datos dañados: se carga el ejemplo */ }
@@ -602,7 +602,7 @@
       e.currentTarget.title = C.sound.muted ? 'Activar el sonido' : 'Silenciar';
     });
 
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#help').hidden) showHelp(false); });
+    window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#help').hidden) showHelp(false); C.guide.closeSheet(); });
     $('#help-lesson').addEventListener('click', () => { showHelp(false); C.guide.open(C.lessons[0]); });
     $('#btn-run').addEventListener('click', run);
     $('#btn-stop').addEventListener('click', () => stop());

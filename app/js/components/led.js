@@ -10,7 +10,7 @@
     yellow: { name: 'Amarillo', light: '#fff3a6', fill: '#f4c80c', dark: '#9b7d00', glow: '#ffe24d', vf: 2.0 },
     green: { name: 'Verde', light: '#a6f5bd', fill: '#22b04f', dark: '#0d6329', glow: '#4dff7c', vf: 2.1 },
     blue: { name: 'Azul', light: '#a9c8ff', fill: '#2f6fe0', dark: '#163d8f', glow: '#5c9dff', vf: 3.0 },
-    white: { name: 'Blanco', light: '#ffffff', fill: '#e6ecf1', dark: '#a9b4be', glow: '#ffffff', vf: 3.0 },
+    white: { name: 'Blanco', light: '#ffffff', fill: '#e6ecf1', dark: '#a9b4be', glow: '#ffdf8f', vf: 3.0 },
   };
   C.LED_COLORS = COLORS;
 

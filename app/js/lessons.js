@@ -9,7 +9,7 @@
   const C = window.Chispa;
   const { base, part, wires, hole } = C.build;
   const RED = '#d63a2f', BLACK = '#222222', YELLOW = '#f2b705', BLUE = '#2f80ed', GREEN = '#1fae4b', ORANGE = '#f07c1a';
-  const COLOR = { red: 'rojo', yellow: 'amarillo', green: 'verde' };
+  const COLOR = { red: 'rojo', yellow: 'amarillo', green: 'verde', white: 'blanco' };
   const pinName = (pin) => (pin[0] === 'D' ? 'pin ' + pin.slice(1) : pin);
 
   /* ---------- Revisor de conexiones ---------- */
@@ -92,7 +92,7 @@
   }
   const first = (...msgs) => msgs.find(Boolean) || null;
 
-  function potentiometer(I) {
+  function potentiometer(I, pin = 'A0') {
     const p = I.all('potentiometer')[0];
     if (!p) return 'Agrega un potenciómetro.';
     const [l, w, r] = ['l', 'w', 'r'].map((x) => I.of(p, x));
@@ -102,7 +102,59 @@
       if (l !== I.gnd && r !== I.gnd) return 'Une una pata de los lados del potenciómetro con GND.';
       return 'Une la otra pata de los lados del potenciómetro con 5V.';
     }
-    return w === I.pin('A0') ? null : 'Une la pata del centro del potenciómetro con A0.';
+    return w === I.pin(pin) ? null : `Une la pata del centro del potenciómetro con ${pin}.`;
+  }
+
+  /* Un lado del pulsador a 5V y el otro al pin. */
+  function button(I, pin) {
+    const b = I.all('button')[0];
+    if (!b) return 'Agrega un pulsador.';
+    const x = I.of(b, 'a'), y = I.of(b, 'b'), p = I.pin(pin);
+    if (x === y) return 'Los dos lados del pulsador están unidos: sería como tenerlo siempre presionado.';
+    if ((x === I.v5 && y === p) || (y === I.v5 && x === p)) return null;
+    if (x === I.v5 || y === I.v5) return `Falta unir el otro lado del pulsador con el ${pinName(pin)}.`;
+    return 'Falta unir un lado del pulsador con 5V.';
+  }
+
+  /* Resistencia de 10 kΩ entre el pin y GND. */
+  function pulldown(I, pin) {
+    const r = I.resistor(I.pin(pin), I.gnd);
+    if (!r) return `Falta la resistencia de 10 kΩ entre ${pin[0] === 'D' ? 'el ' : ''}${pinName(pin)} y GND.`;
+    return r.props.ohms < 1000 ? 'Esa resistencia es muy pequeña: usa la de 10 kΩ.' : null;
+  }
+
+  function lightSensor(I, pin) {
+    const s = I.all('photoresistor')[0];
+    if (!s) return 'Agrega un sensor de luz.';
+    const x = I.of(s, 'a'), y = I.of(s, 'b'), p = I.pin(pin);
+    if ((x === I.v5 && y === p) || (y === I.v5 && x === p)) return null;
+    if (x === I.v5 || y === I.v5) return `Falta unir la otra pata del sensor con ${pin}.`;
+    return 'Falta unir una pata del sensor con 5V.';
+  }
+
+  function thermometer(I, pin) {
+    const s = I.all('lm35')[0];
+    if (!s) return 'Agrega un sensor de temperatura.';
+    if (I.of(s, 'v') === I.gnd || I.of(s, 'g') === I.v5) return '¡Está al revés y se quemaría! 5V va a la izquierda y GND a la derecha.';
+    return first(wireTo(I, 'lm35', 'g', I.gnd, 'Falta unir la pata derecha del sensor con GND.'), wireTo(I, 'lm35', 'v', I.v5, 'Falta unir la pata izquierda del sensor con 5V.'), wireTo(I, 'lm35', 'o', I.pin(pin), `Falta unir la pata del centro del sensor con ${pin}.`));
+  }
+
+  function buzzer(I, pin) {
+    return first(wireTo(I, 'buzzer', 'p', I.pin(pin), `Falta unir la pata + del zumbador con el ${pinName(pin)}.`), wireTo(I, 'buzzer', 'n', I.gnd, 'Falta unir la pata − del zumbador con GND.'));
+  }
+
+  /* Cada segmento del display con su pin, pasando por una resistencia. */
+  const SEG_PINS = { a: 'D2', b: 'D3', c: 'D4', d: 'D6', e: 'D7', f: 'D8', g: 'D9' };
+  function segments(I) {
+    const d = I.all('sevenseg')[0];
+    if (!d) return 'Agrega un display de 7 segmentos.';
+    const todo = [];
+    for (const seg in SEG_PINS) {
+      const how = I.link(I.pin(SEG_PINS[seg]), I.of(d, seg));
+      if (how === 'wire') return `El segmento "${seg}" va directo al pin, sin resistencia: se quemaría.`;
+      if (!how) todo.push(`${seg}→${SEG_PINS[seg].slice(1)}`);
+    }
+    return todo.length ? `Falta: ${todo.join(', ')}.` : null;
   }
 
   const live = (type) => C.state.components.filter((c) => c.type === type).map((c) => C.sim.live[c.id] || {});
@@ -122,7 +174,22 @@
   const GND = ['uno:GND_T', 'bb:bn7', BLACK], V5 = ['uno:5V', 'bb:bp30', RED];
   const potParts = () => part('potentiometer1', 'potentiometer', hole('g', 22), { pos: 50 });
   const potWires = [['bb:j22', 'bb:bn22', BLACK], ['bb:j24', 'bb:bp24', RED], ['uno:A0', 'bb:j23', GREEN]];
-  const SEG_PINS = { a: 'D2', b: 'D3', c: 'D4', d: 'D6', e: 'D7', f: 'D8', g: 'D9' };
+  function displayCircuit() {
+    // segmento: [fila y columna de la resistencia, hoyo del cable]
+    const place = { g: ['b', 6, 'c6'], f: ['a', 7, 'c7'], a: ['b', 13, 'c17'], b: ['a', 14, 'c18'], e: ['i', 6, 'g6'], d: ['j', 7, 'g7'], c: ['i', 13, 'g17'] };
+    const colors = [YELLOW, BLUE, GREEN, ORANGE, '#8a43c9', RED, '#e9eef2'];
+    const comps = [part('sevenseg1', 'sevenseg', hole('c', 10), { common: 'cathode' })];
+    const ws = [GND, ['bb:j12', 'bb:bn12', BLACK]];
+    Object.keys(place).forEach((seg, i) => {
+      const [row, col, wireHole] = place[seg];
+      comps.push(part('r' + (i + 1), 'resistor', hole(row, col), { ohms: 220 }));
+      ws.push([`uno:${SEG_PINS[seg]}`, 'bb:' + wireHole, colors[i]]);
+    });
+    return [comps, ws];
+  }
+
+  // Lo que también usan los proyectos (projects.js)
+  C.check = { parts, isLed, ohms, wireTo, ledOnPin, potentiometer, button, pulldown, lightSensor, thermometer, buzzer, segments, live, ledOn, run, seeLed, ledParts, ledWires, GND, V5, displayCircuit };
 
   C.lessons = [
     {
@@ -204,23 +271,11 @@ void loop() {
         { text: 'Conecta el LED al pin 13 con su resistencia de 220 Ω.', check: (I) => ledOnPin(I, 'D13') },
         {
           text: 'Pon el pulsador sobre el canal central. Un lado va a 5V y el otro al pin 2.', why: 'Al presionar, los 5V llegan al pin 2 y el programa lo nota.',
-          check(I) {
-            const b = I.all('button')[0];
-            if (!b) return 'Agrega un pulsador.';
-            const x = I.of(b, 'a'), y = I.of(b, 'b'), p = I.pin('D2');
-            if (x === y) return 'Los dos lados del pulsador están unidos: sería como tenerlo siempre presionado.';
-            if ((x === I.v5 && y === p) || (y === I.v5 && x === p)) return null;
-            if (x === I.v5 || y === I.v5) return 'Falta unir el otro lado del pulsador con el pin 2.';
-            return 'Falta unir un lado del pulsador con 5V.';
-          },
+          check: (I) => button(I, 'D2'),
         },
         {
           text: 'Une el pin 2 con GND usando la resistencia de 10 kΩ.', why: 'Con el botón suelto, el pin queda "en el aire" y lee cualquier cosa. La resistencia lo mantiene en 0.',
-          check(I) {
-            const r = I.resistor(I.pin('D2'), I.gnd);
-            if (!r) return 'Falta la resistencia de 10 kΩ entre el pin 2 y GND.';
-            return r.props.ohms < 1000 ? 'Esa resistencia es muy pequeña: usa la de 10 kΩ.' : null;
-          },
+          check: (I) => pulldown(I, 'D2'),
         },
         run('Presiona ▶ Ejecutar y mantén presionado el botón rojo.', () => (C.state.components.some((c) => c.type === 'button' && c._pressed) && ledOn() ? null : 'Mantén presionado el pulsador: el LED debe prender.')),
       ],
@@ -273,7 +328,7 @@ void loop() {
         parts('Agrega un zumbador pasivo.', [['buzzer', 1, 'un zumbador pasivo', (c) => c.props.kind !== 'active']], 'El pasivo toca notas distintas; el activo solo hace un pitido.'),
         {
           text: 'Une la pata + con el pin 8 y la pata − con GND.',
-          check: (I) => first(wireTo(I, 'buzzer', 'p', I.pin('D8'), 'Falta unir la pata + del zumbador con el pin 8.'), wireTo(I, 'buzzer', 'n', I.gnd, 'Falta unir la pata − del zumbador con GND.')),
+          check: (I) => buzzer(I, 'D8'),
         },
         run('Presiona ▶ Ejecutar y escucha.', () => (live('buzzer').some((b) => b.sound) ? null : 'Todavía no suena.'), 'El programa sube y baja el tono sin parar, por eso suena como una sirena.'),
       ],
@@ -304,22 +359,11 @@ void loop() {
         parts('Agrega un sensor de luz, una resistencia de 10 kΩ, un LED y una resistencia de 220 Ω.', [['photoresistor', 1, 'un sensor de luz'], ['resistor', 1, 'una resistencia de 10 kΩ', ohms(10000)], ['led', 1, 'un LED'], ['resistor', 1, 'una resistencia de 220 Ω', ohms(220)]]),
         {
           text: 'Conecta el sensor de luz: una pata a 5V y la otra a A0.',
-          check(I) {
-            const s = I.all('photoresistor')[0];
-            if (!s) return 'Agrega un sensor de luz.';
-            const x = I.of(s, 'a'), y = I.of(s, 'b'), p = I.pin('A0');
-            if ((x === I.v5 && y === p) || (y === I.v5 && x === p)) return null;
-            if (x === I.v5 || y === I.v5) return 'Falta unir la otra pata del sensor con A0.';
-            return 'Falta unir una pata del sensor con 5V.';
-          },
+          check: (I) => lightSensor(I, 'A0'),
         },
         {
           text: 'Une A0 con GND usando la resistencia de 10 kΩ.', why: 'El sensor y la resistencia se reparten los 5V. Así la placa mide un voltaje que cambia con la luz.',
-          check(I) {
-            const r = I.resistor(I.pin('A0'), I.gnd);
-            if (!r) return 'Falta la resistencia de 10 kΩ entre A0 y GND.';
-            return r.props.ohms < 1000 ? 'Esa resistencia es muy pequeña: usa la de 10 kΩ.' : null;
-          },
+          check: (I) => pulldown(I, 'A0'),
         },
         { text: 'Conecta el LED al pin 13 con su resistencia de 220 Ω.', check: (I) => ledOnPin(I, 'D13') },
         run('Presiona ▶ Ejecutar. Baja la luz con el control de abajo hasta que prenda el LED, y vuelve a subirla.', seeLed('Baja la luz hasta que prenda el LED y luego súbela.')),
@@ -356,12 +400,7 @@ void loop() {
         parts('Agrega un sensor de temperatura, un LED y una resistencia de 220 Ω.', [['lm35', 1, 'un sensor de temperatura'], ['led', 1, 'un LED'], ['resistor', 1, 'una resistencia de 220 Ω', ohms(220)]]),
         {
           text: 'Conecta el sensor: izquierda a 5V, centro a A0 y derecha a GND.', why: '¡Ojo! Si lo conectas al revés se quema. Míralo por la cara plana, la que tiene el texto.',
-          check(I) {
-            const s = I.all('lm35')[0];
-            if (!s) return 'Agrega un sensor de temperatura.';
-            if (I.of(s, 'v') === I.gnd || I.of(s, 'g') === I.v5) return '¡Está al revés y se quemaría! 5V va a la izquierda y GND a la derecha.';
-            return first(wireTo(I, 'lm35', 'g', I.gnd, 'Falta unir la pata derecha del sensor con GND.'), wireTo(I, 'lm35', 'v', I.v5, 'Falta unir la pata izquierda del sensor con 5V.'), wireTo(I, 'lm35', 'o', I.pin('A0'), 'Falta unir la pata del centro del sensor con A0.'));
-          },
+          check: (I) => thermometer(I, 'A0'),
         },
         { text: 'Conecta el LED al pin 13 con su resistencia.', check: (I) => ledOnPin(I, 'D13') },
         run('Presiona ▶ Ejecutar y sube la temperatura a más de 30 °C.', () => (ledOn() && C.state.components.some((c) => c.type === 'lm35' && c.props.temp > 30) ? null : 'Sube la temperatura con el control de abajo hasta que prenda el LED.'), 'Mira los grados en Mensajes de la placa.'),
@@ -445,17 +484,7 @@ void loop() {
         { text: 'Pon el display sobre el canal central y une COM con GND.', check: (I) => wireTo(I, 'sevenseg', 'com', I.gnd, 'Falta unir una pata COM del display con GND.') },
         {
           text: 'Une cada segmento con su pin, con una resistencia: a→2, b→3, c→4, d→6, e→7, f→8, g→9.', why: 'Pasa el mouse por cada pata del display para ver su letra.',
-          check(I) {
-            const d = I.all('sevenseg')[0];
-            if (!d) return 'Agrega un display de 7 segmentos.';
-            const todo = [];
-            for (const seg in SEG_PINS) {
-              const how = I.link(I.pin(SEG_PINS[seg]), I.of(d, seg));
-              if (how === 'wire') return `El segmento "${seg}" va directo al pin, sin resistencia: se quemaría.`;
-              if (!how) todo.push(`${seg}→${SEG_PINS[seg].slice(1)}`);
-            }
-            return todo.length ? `Falta: ${todo.join(', ')}.` : null;
-          },
+          check: segments,
         },
         run('Presiona ▶ Ejecutar y mira cómo cuenta.', (I, mem) => {
           mem.seen = mem.seen || {};
@@ -502,19 +531,7 @@ void loop() {
   }
 }
 `,
-      solution: () => {
-        // segmento: [fila y columna de la resistencia, hoyo del cable]
-        const place = { g: ['b', 6, 'c6'], f: ['a', 7, 'c7'], a: ['b', 13, 'c17'], b: ['a', 14, 'c18'], e: ['i', 6, 'g6'], d: ['j', 7, 'g7'], c: ['i', 13, 'g17'] };
-        const colors = [YELLOW, BLUE, GREEN, ORANGE, '#8a43c9', RED, '#e9eef2'];
-        const comps = [part('sevenseg1', 'sevenseg', hole('c', 10), { common: 'cathode' })];
-        const ws = [GND, ['bb:j12', 'bb:bn12', BLACK]];
-        Object.keys(place).forEach((seg, i) => {
-          const [row, col, wireHole] = place[seg];
-          comps.push(part('r' + (i + 1), 'resistor', hole(row, col), { ohms: 220 }));
-          ws.push([`uno:${SEG_PINS[seg]}`, 'bb:' + wireHole, colors[i]]);
-        });
-        return [comps, ws];
-      },
+      solution: displayCircuit,
     },
   ];
 
@@ -533,6 +550,23 @@ void loop() {
     });
     const current = steps.findIndex(Boolean);
     return { steps, current, done: current < 0, wiringHint: steps.find((h, i) => h && !lesson.steps[i].run) || null };
+  };
+
+  /* Piezas que hay que tener a la mano para armarlo de verdad. Sale de la solución. */
+  C.partsList = function (lesson) {
+    const sol = C.lessonSolution(lesson);
+    const list = [{ type: 'uno', name: 'Placa UNO con su cable USB', n: 1 }, { type: 'breadboard', name: 'Protoboard', n: 1 }];
+    for (const c of sol.components) {
+      const def = C.defs[c.type];
+      if (def.fixed) continue;
+      const name = c.type === 'led' ? `LED ${COLOR[c.props.color]}` : c.type === 'resistor' ? `Resistencia de ${C.fmt.ohms(c.props.ohms)}`
+        : c.type === 'buzzer' ? 'Zumbador pasivo' : c.type === 'lm35' ? 'Sensor de temperatura LM35' : c.type === 'photoresistor' ? 'Sensor de luz (fotorresistencia)'
+          : c.type === 'sevenseg' ? 'Display de 7 segmentos, cátodo común' : def.name;
+      const same = list.find((x) => x.name === name);
+      if (same) same.n++; else list.push({ type: c.type, props: c.props, name, n: 1 });
+    }
+    list.push({ type: 'wire', name: 'Cables para protoboard', n: sol.wires.length });
+    return list;
   };
 
   C.lessonStart = (lesson) => ({ components: base(), wires: [], code: lesson.code });
