@@ -216,8 +216,8 @@ void loop() {
   delay(200);
 }
 `,
-      solution: () => [[...K.ledParts(1, 2, 'white'), part('photoresistor1', 'photoresistor', hole('g', 12), { light: 80 }), part('r2', 'resistor', hole('i', 14), { ohms: 10000 }), part('potentiometer1', 'potentiometer', hole('g', 24), { pos: 50 })],
-        [K.GND, K.V5, ...K.ledWires('D13', 2, YELLOW), ['bb:j12', 'bb:bp12', RED], ['uno:A0', 'bb:j14', GREEN], ['bb:j18', 'bb:bn18', BLACK], ['bb:j24', 'bb:bn24', BLACK], ['bb:j26', 'bb:bp26', RED], ['uno:A1', 'bb:j25', ORANGE]]],
+      solution: () => [[...K.ledParts(1, 3, 'white'), part('photoresistor1', 'photoresistor', hole('g', 12), { light: 80 }), part('r2', 'resistor', hole('i', 14), { ohms: 10000 }), part('potentiometer1', 'potentiometer', hole('g', 24), { pos: 50 })],
+        [K.GND, K.V5, ...K.ledWires('D13', 3, YELLOW), ['bb:j12', 'bb:bp12', RED], ['uno:A0', 'bb:j14', GREEN], ['bb:j18', 'bb:bn18', BLACK], ['bb:j24', 'bb:bn24', BLACK], ['bb:j26', 'bb:bp26', RED], ['uno:A1', 'bb:j25', ORANGE]]],
     },
   ];
 

@@ -28,6 +28,8 @@
     return out;
   }
 
+  C.wireArt = '<svg class="mini" viewBox="0 0 60 40"><path d="M8 30 C16 2 44 2 52 30" fill="none" stroke="#2f80ed" stroke-width="5" stroke-linecap="round"/></svg>';
+
   /* ---------- Lección activa ---------- */
   const G = (C.guide = {
     lesson: null,
@@ -51,9 +53,11 @@
         else if (act === 'restart') hooks.load(C.lessonStart(this.lesson), this.lesson);
         else if (act === 'next') this.open(C.lessons[C.lessons.indexOf(this.lesson) + 1]);
         else if (act === 'sheet') this.showSheet(this.lesson);
+        else if (act === 'bench') C.benchView.open(this.lesson);
       });
       $('#sheet').addEventListener('click', (e) => {
         if (e.target.id === 'sheet' || e.target.closest('[data-close]')) this.closeSheet();
+        else if (e.target.closest('[data-bench]')) { this.closeSheet(); C.benchView.open(this.sheetOf); }
         else if (e.target.closest('[data-start]')) { this.closeSheet(); this.open(this.sheetOf); }
       });
     },
@@ -89,13 +93,13 @@
       this.sheetOf = l;
       this.sheetBack = document.activeElement;
       const active = this.lesson === l;
-      const items = C.partsList(l).map((p) => `<li>${p.type === 'wire' ? '<svg class="mini" viewBox="0 0 60 40"><path d="M8 30 C16 2 44 2 52 30" fill="none" stroke="#2f80ed" stroke-width="5" stroke-linecap="round"/></svg>' : C.miniSvg(p.type, { ...C.defs[p.type].defaultProps, ...p.props })}<b>${p.n}</b><span>${C.esc(p.name)}</span></li>`).join('');
+      const items = C.partsList(l).map((p) => `<li>${p.type === 'wire' ? C.wireArt : C.miniSvg(p.type, { ...C.defs[p.type].defaultProps, ...p.props })}<b>${p.n}</b><span>${C.esc(p.name)}</span></li>`).join('');
       const card = $('#sheet .sheet');
       card.innerHTML = `<h2 id="sheet-title">${C.esc(l.title)}</h2>` +
         (l.problem ? `<div class="sheet-why"><div><h3>El problema</h3><p>${C.esc(l.problem)}</p></div><div><h3>Qué hace</h3><p>${C.esc(l.does)}</p></div></div>` : '') +
         `<h3>Piezas que necesitas</h3><ul class="sheet-parts">${items}</ul>` +
         (l.real ? `<h3>Para instalarlo de verdad</h3><dl class="sheet-real">${l.real.map(([t, d]) => `<div><dt>${C.esc(t)}</dt><dd>${C.esc(d)}</dd></div>`).join('')}</dl>` : '') +
-        `<div class="modal-actions">${active ? '<button class="btn btn-run" data-close>Volver al circuito</button>' : '<button class="btn btn-run" data-start>Armarlo en el simulador</button><button class="btn" data-close>Cerrar</button>'}</div>`;
+        `<div class="modal-actions">${active ? '<button class="btn btn-run" data-close>Volver al circuito</button>' : '<button class="btn btn-run" data-start>Armarlo en el simulador</button><button class="btn" data-close>Cerrar</button>'}<button class="btn" data-bench>Armarlo con el kit</button></div>`;
       $('#sheet').hidden = false;
       $('#sheet').scrollTop = 0;
       card.querySelector('.modal-actions .btn').focus({ preventScroll: true });
@@ -161,11 +165,12 @@
         how = b.step.kind === 'wire' ? 'Haz clic en el 1 y luego en el 2.' : b.step.loose ? 'Arrastra la pieza hasta la silueta.' : 'Haz clic en la pieza resaltada en Piezas y arrástrala hasta la silueta.';
       } else { title = step.text; why = step.why || ''; how = st.steps[st.current] === 'Presiona ▶ Ejecutar.' ? '' : st.steps[st.current]; if (C.board.powered && how) { title = how; how = ''; } }
       const next = l.project ? (st.done ? '<button class="btn btn-run" data-act="sheet">Cómo instalarlo de verdad</button>' : '') : st.done && C.lessons[n] ? '<button class="btn btn-run" data-act="next">Siguiente lección</button>' : '';
-      const html = `<div class="guide-top"><span>${l.project ? 'Proyecto' : `Lección ${n}`} · ${C.esc(l.title)}</span><span class="guide-links"><button data-act="sheet">Lista de piezas</button>${st.wiringHint ? '<button data-act="solution">Armar todo</button>' : ''}<button data-act="restart">Empezar de nuevo</button><button data-act="exit">Salir</button></span><span class="guide-count">${st.done ? 'Terminada' : `Paso ${now + 1} de ${total}`}</span></div>` +
+      const real = st.done ? '<button class="btn" data-act="bench">Armarlo con el kit</button>' : '';
+      const html = `<div class="guide-top"><span>${l.project ? 'Proyecto' : `Lección ${n}`} · ${C.esc(l.title)}</span><span class="guide-links"><button data-act="sheet">Lista de piezas</button>${st.done ? '' : '<button data-act="bench">Armarlo con el kit</button>'}${st.wiringHint ? '<button data-act="solution">Armar todo</button>' : ''}<button data-act="restart">Empezar de nuevo</button><button data-act="exit">Salir</button></span><span class="guide-count">${st.done ? 'Terminada' : `Paso ${now + 1} de ${total}`}</span></div>` +
         `<div class="guide-bar"><i style="width:${(100 * now) / total}%"></i></div>` +
         `<div class="guide-main"><div class="guide-body"><h2>${C.esc(title)}</h2>${alert ? `<p class="guide-alert">${C.esc(alert)}</p>` : ''}` +
         `<p>${how ? `<b>${C.esc(how)}</b> ` : ''}${C.esc(why)}</p></div>` +
-        `<div class="guide-actions">${next}${building ? '<button class="btn" data-act="do">Hazlo por mí</button>' : ''}</div></div>`;
+        `<div class="guide-actions">${real}${next}${building ? '<button class="btn" data-act="do">Hazlo por mí</button>' : ''}</div></div>`;
       if (html !== this.html) { this.html = html; $('#guide').innerHTML = html; $('#guide').classList.toggle('done', st.done); }
     },
 

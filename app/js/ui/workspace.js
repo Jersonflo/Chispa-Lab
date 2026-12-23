@@ -185,8 +185,8 @@
       return { x: mx, y: my };
     },
 
-    renderWires() {
-      let s = '';
+    /* Un cable con sus dos puntas. */
+    wireSvg(w, a, b) {
       // Punta del cable: conector negro si sale derecho, o solo la punta en los puentes cortos
       const plug = (p, q, color) => {
         const lane = this.lane(p, q);
@@ -194,13 +194,17 @@
         const down = lane ? true : q.y > p.y;
         return `<rect class="wire-plug" x="${p.x - 4.6}" y="${down ? p.y - 3 : p.y - 17}" width="9.2" height="20" rx="1.8"/><rect class="wire-plug-shine" x="${p.x - 2.8}" y="${down ? p.y - 1 : p.y - 15}" width="1.5" height="16" rx=".7"/>`;
       };
+      const d = this.wirePath(a, b);
+      return `<path class="wire-hit" d="${d}"/><path class="wire-shadow" d="${d}"/><path class="wire-core" d="${d}" stroke="${w.color}"/><path class="wire-shine" d="${d}"/>` +
+        plug(a, b, w.color) + plug(b, a, w.color);
+    },
+
+    renderWires() {
+      let s = '';
       for (const w of C.state.wires) {
         const a = this.pointPos(w.from), b = this.pointPos(w.to);
         if (!a || !b) continue;
-        const d = this.wirePath(a, b);
-        const sel = this.isSel('wire', w.id) ? ' selected' : '';
-        s += `<g class="wire${sel}" data-wire="${w.id}"><path class="wire-hit" d="${d}"/><path class="wire-shadow" d="${d}"/><path class="wire-core" d="${d}" stroke="${w.color}"/><path class="wire-shine" d="${d}"/>` +
-          plug(a, b, w.color) + plug(b, a, w.color) + '</g>';
+        s += `<g class="wire${this.isSel('wire', w.id) ? ' selected' : ''}" data-wire="${w.id}">${this.wireSvg(w, a, b)}</g>`;
       }
       this.layers.wires.innerHTML = s;
     },

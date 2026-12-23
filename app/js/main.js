@@ -592,6 +592,7 @@
         if (!C.builder.current()) return;
         const id = C.builder.doIt(); changed(); C.workspace.renderAll(); if (id) C.workspace.flash(id); },
     });
+    C.benchView.init();
     restore();
     userEdited = false;
     showSide(C.guide.lesson ? 'parts' : 'learn');
@@ -602,7 +603,7 @@
       e.currentTarget.title = C.sound.muted ? 'Activar el sonido' : 'Silenciar';
     });
 
-    window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#help').hidden) showHelp(false); C.guide.closeSheet(); });
+    window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#help').hidden) showHelp(false); C.guide.closeSheet(); C.benchView.close(); });
     $('#help-lesson').addEventListener('click', () => { showHelp(false); C.guide.open(C.lessons[0]); });
     $('#btn-run').addEventListener('click', run);
     $('#btn-stop').addEventListener('click', () => stop());

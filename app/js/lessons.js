@@ -565,7 +565,9 @@ void loop() {
       const same = list.find((x) => x.name === name);
       if (same) same.n++; else list.push({ type: c.type, props: c.props, name, n: 1 });
     }
-    list.push({ type: 'wire', name: 'Cables para protoboard', n: sol.wires.length });
+    // El servo trae un conector hembra: hacen falta 3 cables para llevarlo a la protoboard
+    const servos = sol.components.filter((c) => c.type === 'servo').length;
+    list.push({ type: 'wire', name: 'Cables para protoboard', n: sol.wires.length + 3 * servos });
     return list;
   };
 

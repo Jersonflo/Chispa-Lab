@@ -17,6 +17,7 @@ Abre `app/index.html` con doble clic en Chrome, Edge o Firefox. No necesita inst
 - **9 lecciones guiadas** basadas en el kit: LED, semáforo, botón, perilla, zumbador, lámpara automática, alarma de temperatura, servo y contador con display. Un revisor mira las conexiones y dice qué falta.
 - **3 proyectos para el negocio:** termómetro de nevera con alarma, contador de clientes y letrero que se prende solo. Cada uno explica qué problema resuelve, qué piezas pide y qué cuidar al instalarlo de verdad.
 - **Lista de piezas:** en cualquier lección o proyecto muestra lo que hay que tener a la mano para armarlo con el kit.
+- **Armarlo con el kit:** cada lección y proyecto trae una guía para pasar a la mesa real: cómo reconocer las piezas, cargar el programa con la placa sola, armar hoyo por hoyo sin el cable USB, revisar antes de conectar y qué hacer si algo falla.
 - **Piezas nuevas:** pulsador de 4 patas, potenciómetro, zumbador (con sonido), sensor de luz, sensor de temperatura LM35, servomotor y display de 7 segmentos.
 - **Controles en vivo:** mientras corre el programa se puede girar la perilla y cambiar la luz o la temperatura.
 - `tone`, `noTone` y la librería `Servo`. Varios códigos originales del kit corren sin cambios.
@@ -58,6 +59,8 @@ app/
   js/ui/flow-view.js         dibuja la corriente en movimiento
   js/examples.js             ejemplos listos
   js/lessons.js              lecciones guiadas y revisor de conexiones
+  js/bench.js                guía para la mesa real: pasos, revisión y qué hacer si falla
+  js/ui/bench-view.js        pantalla de esa guía
   js/projects.js             proyectos para el negocio
 tests/run-tests.js           pruebas automáticas
 ```

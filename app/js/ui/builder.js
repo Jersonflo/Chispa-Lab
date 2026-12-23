@@ -51,10 +51,13 @@
     set(lesson) {
       this.key = null;
       this.state = null;
-      this.plan = null;
-      if (!lesson) return;
+      this.plan = lesson ? this.planOf(lesson) : null;
+    },
+
+    /* Pasos sueltos para armar una lección (también los usa la guía de la mesa real). */
+    planOf(lesson) {
       const sol = C.lessonSolution(lesson);
-      this.plan = sol.components.filter((c) => !C.defs[c.type].fixed).map((c) => {
+      return sol.components.filter((c) => !C.defs[c.type].fixed).map((c) => {
         const [name, why] = partText(c);
         return { kind: 'part', comp: c, title: `Pon ${name}`, why };
       }).concat(sol.wires.map((w) => ({

@@ -7,7 +7,7 @@ const app = (f) => require(path.join(__dirname, '..', 'app', 'js', f));
 ['core/registry.js', 'sim/solver.js', 'sim/flow.js', 'sim/board.js', 'sim/circuit.js', 'sim/interpreter.js',
   'components/arduino-uno.js', 'components/breadboard.js', 'components/led.js', 'components/resistor.js',
   'components/button.js', 'components/potentiometer.js', 'components/buzzer.js', 'components/photoresistor.js',
-  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js', 'projects.js', 'ui/builder.js'].forEach(app);
+  'components/lm35.js', 'components/servo.js', 'components/sevenseg.js', 'examples.js', 'lessons.js', 'projects.js', 'bench.js', 'ui/builder.js'].forEach(app);
 const C = global.Chispa;
 
 let failed = 0, passed = 0;
@@ -340,6 +340,33 @@ void loop() { delay(1000); }
     const p = C.partsList(C.findLesson('p-counter'));
     const n = (name) => (p.find((x) => x.name === name) || {}).n;
     assert(n('Resistencia de 220 Ω') === 7 && n('Pulsador') === 1 && n('Placa UNO con su cable USB') === 1, JSON.stringify(p));
+  });
+  for (const l of C.lessons.concat(C.projects)) {
+    await test('Mesa real: ' + l.title, () => {
+      const sol = C.lessonSolution(l);
+      const st = C.bench.steps(l);
+      const movable = sol.components.filter((c) => !C.defs[c.type].fixed);
+      assert(st.length === movable.length + sol.wires.length, 'faltan pasos');
+      for (const s of st) {
+        const txt = [s.title, s.where, s.note].join(' ');
+        assert(!/undefined|NaN|null/.test(txt), txt);
+        if (s.kind === 'part') assert(s.points.length === C.geom.pinsOf(s.comp).length, 'pata fuera de la protoboard: ' + txt);
+      }
+      // La energía entra de última
+      const five = st.findIndex((s) => s.points.includes('uno:5V'));
+      assert(five < 0 || five === st.length - 1, 'el cable de 5V no va de último');
+      // Dos cosas no caben en el mismo hoyo de una protoboard real
+      const used = {};
+      for (const s of st) for (const p of s.points) { assert(!used[p], `hoyo repetido ${p}: ${used[p]} / ${s.title}`); used[p] = s.title; }
+      assert(C.bench.result(l) !== l.goal, 'falta decir qué debe pasar');
+      assert(C.bench.parts(l).every((p) => p.know && !/undefined/.test(p.know)), 'pieza sin explicación');
+      const all = JSON.stringify(C.bench.checks(l));
+      assert(!sol.components.some((c) => c.type === 'lm35') || /cara plana/.test(all), 'falta revisar el LM35');
+    });
+  }
+  await test('Franjas de las resistencias, de 4 y de 5', () => {
+    assert(/^4 franjas: rojo, rojo, café\. Si tiene 5: rojo, rojo, negro, negro\./.test(C.bench.bandsText(220)), C.bench.bandsText(220));
+    assert(/^4 franjas: café, negro, naranja\. Si tiene 5: café, negro, negro, rojo\./.test(C.bench.bandsText(10000)), C.bench.bandsText(10000));
   });
   await test('Zumbador suena con la frecuencia de tone()', async () => {
     solution('l-buzzer');

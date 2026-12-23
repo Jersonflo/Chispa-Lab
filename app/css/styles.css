@@ -380,6 +380,53 @@ h3 small { font: 400 12px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--mu
 .sheet-real dd { margin: 0; color: var(--muted); }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
 
+/* Guía para armarlo con el kit */
+.bench { display: flex; flex-direction: column; max-width: 1080px; height: min(760px, calc(100vh - 32px)); padding: 0; overflow: hidden; font-size: 15px; line-height: 1.5; }
+.bench-head { display: flex; align-items: center; gap: 14px; padding: 16px 24px 12px; }
+.bench-head > div { flex: 1; min-width: 0; }
+.bench-head p { margin: 0; font-size: 13px; color: var(--muted); }
+.bench-head strong { font: 700 19px/1.2 var(--display); }
+.usb { flex: none; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.usb-off { background: var(--soft); }
+.usb-on { background: var(--ok-soft); color: #0d4a2d; }
+.bench-nav { list-style: none; margin: 0; padding: 0 24px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bench-nav li { border-top: 5px solid #e6eaec; padding: 6px 0 0; font-size: 13px; color: var(--muted); }
+.bench-nav .done { border-color: var(--ok); }
+.bench-nav .now { border-color: var(--brand); color: var(--ink); font-weight: 600; }
+.bench-body { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; }
+.bench-body h2 { font-size: 25px; margin: 0 0 8px; outline: none; }
+.bench-body h3 { font: 700 18px/1.2 var(--display); margin: 20px 0 6px; }
+.bench-body p { margin: 0 0 10px; max-width: 68ch; }
+.bench-foot { display: flex; justify-content: flex-end; gap: 9px; padding: 13px 24px; border-top: 1px solid var(--line); }
+.bench-foot .btn { padding: 10px 18px; }
+.bench-foot .btn-run:disabled { background: var(--soft); border-color: var(--soft); color: var(--muted); }
+.bench-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.bench-list li { border-bottom: 1px solid var(--line); }
+.bench-list label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; height: 100%; cursor: pointer; }
+.bench-list input { flex: none; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--ok); }
+.bench-list .mini { flex: none; width: 52px; height: 42px; }
+.bench-list span { font-size: 14px; color: var(--muted); }
+.bench-list b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.bench-note { background: var(--warn-soft); border-radius: 9px; padding: 9px 12px; }
+.bench-alarm { background: var(--danger-soft); border-radius: 10px; padding: 12px 14px; }
+.bench-alarm b { color: var(--danger); }
+.bench-steps { margin: 0 0 14px; padding-left: 22px; }
+.bench-steps li { padding: 5px 0 5px 4px; }
+.bench-steps .btn { margin-left: 4px; }
+.bench-body details { border-top: 1px solid var(--line); padding: 9px 0; }
+.bench-body summary { cursor: pointer; font-weight: 600; }
+.bench-body details p { margin: 6px 0 0; }
+.bench-body pre { margin: 8px 0 0; padding: 12px; border-radius: 9px; background: #1b2429; color: #e8edef; font: 13px/20px var(--mono); overflow: auto; }
+.bench-build { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.bench-art { background: var(--mat); border-radius: 13px; overflow: hidden; }
+.bench-pic { display: block; width: 100%; max-height: 470px; pointer-events: none; }
+.bench-ring { fill: none; stroke: var(--brand); stroke-width: 3; }
+.bench-row { fill: var(--ink); font: 700 13px var(--display); text-anchor: middle; }
+.bench-count { font-size: 13px; color: var(--muted); }
+.bench-body .bench-where { font-size: 18px; line-height: 1.4; font-weight: 600; }
+.bench-review { grid-template-columns: 1fr; margin: 0; }
+.bench-body .bench-review label { padding: 8px 0; }
+
 @media (max-width: 1100px) {
   .topbar { height: auto; min-height: 62px; padding: 9px 14px; flex-wrap: wrap; }
   .layout { grid-template-columns: 224px minmax(0, 1fr); grid-template-rows: 66vh auto; height: auto; }
@@ -400,6 +447,16 @@ h3 small { font: 400 12px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--mu
   .stage-foot { flex-wrap: wrap; }
   .steps { grid-template-columns: 1fr; gap: 14px; }
   .sheet-why, .sheet-real { grid-template-columns: 1fr; gap: 14px; }
+  .modal-bench { padding: 0; }
+  .bench { height: 100vh; height: 100dvh; border-radius: 0; }
+  .bench-head { flex-wrap: wrap; gap: 6px 10px; padding: 12px 16px 10px; }
+  .usb { order: 3; }
+  .bench-nav, .bench-body, .bench-foot { padding-inline: 16px; }
+  .bench-nav li { font-size: 12px; }
+  .bench-list, .bench-build { grid-template-columns: 1fr; gap: 0; }
+  .bench-build { gap: 14px; }
+  .bench-body h2 { font-size: 21px; }
+  .bench-foot .btn { flex: 1; padding-inline: 8px; white-space: normal; }
   .step-art { height: 88px; }
   .step-art svg { height: 70px; }
   .modal { place-items: start center; }
